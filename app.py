@@ -1,4 +1,4 @@
-"""Local CSV intake and researcher review. All private state is session-local."""
+"""Local CSV intake, researcher review and quality analysis. All private state is session-local."""
 
 from pathlib import Path
 
@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 from starlette.formparsers import MultiPartParser
 
+from analysis_ui import analysis_panel
 from review_ui import review_settings
 from sdqc.models import MAX_BYTES, Dataset, InputError
 from sdqc.session import Session
@@ -78,8 +79,8 @@ def select_source(state: Session) -> bool:
             "Download sample CSV", raw, file_name=filename, mime="text/csv", type="primary"
         )
         st.write(
-            "The guide includes hand-calculated expectations for future tests. "
-            "No quality analysis has been run here."
+            "The guide contains hand-calculated expectations. Choose the documented "
+            "measurement settings below to compare your analysis."
         )
         st.download_button(
             "Download sample guide", guide,
@@ -125,10 +126,10 @@ def main() -> None:
     transport_mib = st.get_option("server.maxUploadSize")
     MultiPartParser.spool_max_size = (transport_mib + 1) * 1024 * 1024
     st.set_page_config(page_title="Scientific Data Quality Checker", layout="wide")
-    st.caption("SDQC  /  M2 · CSV intake and profiling  /  M1 sample library")
+    st.caption("SDQC  /  M3 · Quality and statistics  /  M1 sample library")
     st.title("Scientific Data Quality Checker")
     st.write("Inspect the structure of a scientific CSV locally. Original values stay unchanged.")
-    st.info("Quality analysis, recommendations and result exports are not available yet.")
+    st.info("Recommendations, charts and result exports are not available yet.")
     if "session" not in st.session_state:
         st.session_state.session = Session()
     state = st.session_state.session
@@ -137,6 +138,10 @@ def main() -> None:
             data = parse_source(state)
             if data.rows:
                 review_settings(state, data)
+                analysis_panel(state)
+    except MemoryError:
+        state.invalidate()
+        st.error("Insufficient memory. Choose a smaller file and try again.")
     except InputError as error:
         state.invalidate()
         st.error("Review your settings or choose another file.")

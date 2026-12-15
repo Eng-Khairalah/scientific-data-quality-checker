@@ -1,4 +1,4 @@
-"""Streamlit controls for M2. Keep this adapter outside the domain package."""
+"""Streamlit controls for researcher settings. Keep this adapter outside the domain package."""
 
 import streamlit as st
 
@@ -18,7 +18,7 @@ def _interpretation(state: Session, data: Dataset, key: str):
             "Missing markers · one per line", "NaN\nNULL\n—", key=key + "markers",
         )
         st.caption(
-            "Exact case after trimming. Blanks are missing. Zero is always a reading. "
+            "Exact case after trimming. Blanks are missing. Zero and negative readings cannot be markers. "
             "NA stays literal unless listed. Thousands separators are unsupported."
         )
         custom = st.multiselect(
@@ -129,6 +129,6 @@ def review_settings(state: Session, data: Dataset) -> None:
     state.configure(
         types=approved, measurements=measurements, axis=axis, required=required, rules=rules,
     )
-    st.success("Settings checked for this file. No quality analysis has been run.")
+    st.success("Settings checked for this file.")
     if any(rule.mode == Mode.AUTO for rule in rules.values()):
-        st.caption("IQR evaluation is planned for M3. It needs at least 8 finite readings and positive IQR.")
+        st.caption("Automatic IQR needs at least 8 finite readings and positive IQR.")
