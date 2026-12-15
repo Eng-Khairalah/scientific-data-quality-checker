@@ -1,0 +1,8 @@
+SampleID,Group,Offset_mV,Current_mA,Note
+0001,NA,0,1,"Baseline, stable"
+0002,B,-2,2,Δ at 20 °C
+0003,A," 3.5 ",3,"Probe ""A"""
+0004,B,Inf,4,High range
+0005,A,-Inf,"   ","First line
+Second line"
+0006,B,—,9,Recheck current

@@ -1,0 +1,123 @@
+# SDQC technical decisions
+
+## Current record · M1 · 15 December 2026
+
+The owner approved M0 and authorized M1 only. These six decisions supersede the options in the historical M0 review table, including its proposed treatment of unevaluated readings. The SRS is unchanged. M1 records the decisions and supplies examples. Enforcement and scientific verification belong to the indicated future milestones.
+
+| Decision | Approved behavior | Rationale and trace |
+|---|---|---|
+| Q1 · File size · M2 | Accept at most **20,000,000 bytes** of source CSV including any BOM. Reject any excess before analysis. Keep the 100,000 logical data record and 100 column limits. | The exact byte count removes MB versus MiB ambiguity. Check the actual bytes even when a transport cap exists. FR-01, NFR-04, T15. |
+| Q2 · Missingness · M2–M3 | Empty and whitespace-only cells are missing. Compare configured markers exactly and case-sensitively after trimming surrounding whitespace. Keep `NA` literal unless the researcher enables it. Zero can never be missing. Preserve all original strings. | Avoid erasing legitimate codes and zero readings or distorting conversion ratios. FR-03, FR-06, FR-08, BR-01–BR-03, T03–T04. |
+| Q3 · Required columns · M2 | Only researcher-declared names are mandatory. Block analysis on absence, identify what is missing and offer to edit the requirement or replace the file. Never infer or invent a required field. | Required fields depend on the experiment. An actionable block avoids analyzing an incomplete requested schema. FR-04, FR-05, FR-21, T03. |
+| Q4 · Evaluation coverage · M3–M4 | Distinguish evaluated and unflagged, evaluated and suspicious, and unevaluated finite readings. Report counts, coverage and why a criterion was unavailable or disabled. The general group retains all finite readings. Only evaluated, unflagged readings enter the second group or qualify as estimation sources. If none qualify, show count 0 and N/A statistics. | Absence of a flag cannot prove a test ran or establish scientific validity. FR-06, FR-10–FR-12, FR-17, BR-04, BR-06, T05, T08, T11. |
+| Q5 · Estimation · M4 | Off by default. Explicit median opt-in needs ≥5 eligible readings. Interpolate only one isolated missing value between two adjacent eligible readings on a researcher-approved strictly increasing numeric or time axis. Never extrapolate, chain estimates or replace a reading just because it was flagged. Label each alternative estimate as an estimate, never a verified measurement. | Insufficient evidence can mislead researchers. Keep estimates independent of raw data, status and statistics. FR-16–FR-18, BR-01, BR-06, T10–T11. |
+| Q6 · Manual bounds · M2–M3 | Require two finite numbers with lower ≤ upper. Accept both endpoints, including equality. Use the researcher's range instead of IQR for that measurement. Never infer definitive physical or scientific limits from names alone. | Explicit inclusive limits preserve domain intent without imposing a universal range. FR-06, FR-10, BR-04, BR-05, T06. |
+
+For Q4 the sum of the three category counts must equal the finite count. The two statistical groups are retained. A row with no detected issue can still contain unevaluated readings. Report that limitation wherever the applicable criteria are shown.
+
+## Historical M0 record
+
+The original record below captures proposals at the time of M0. For current Q1–Q6 policy use the approval above.
+
+**M0 · 15 December 2026 · Awaiting owner review**
+
+[SRS v1.0](SRS.md) governs requirements and acceptance. The [Master Prompt](MASTER_PROMPT.md) governs engineering and milestone gates. [Traceability](TRACEABILITY.md) defines the checks. [Implementation status](IMPLEMENTATION_STATUS.md) records evidence and the delivery plan.
+
+The owner has approved variable schemas, file-specific settings, separate recommendations and preservation of original data (SRS §11.3). The following baseline includes proposed SRS defaults. They are reviewable engineering choices, never universal scientific rules. D01–D09 describe planned behavior. The final section separates interpretations requiring review from specified rules. No behavior has been implemented.
+
+## D01 · Local architecture and scope
+
+Use one local Python process with Pandas for tabular calculations, Streamlit for workflow and session state, Plotly for charts and Pytest for verification. Prefer the detected Python 3.11 interpreter if compatible. In M1 create an isolated project `.venv`, verify imports and startup and pin the working dependencies in `requirements.txt`. Do not install into the existing Conda environments or change global settings.
+
+| Planned boundary | Responsibility and dependency direction |
+|---|---|
+| `app.py` and `.streamlit/config.toml` | English UI, input, explicit analysis action, safe errors, session lifecycle and downloads. Bind to `127.0.0.1` and disable usage telemetry. |
+| `sdqc/models.py` | Typed, read-only snapshots and stable logical record and column identities shared by the core and its consumers. |
+| `sdqc/loader.py` → `profiler.py` → `config.py` | Strict byte and record checks, raw dataset, explainable profiles and approved settings. Reparse or reprofile when the inputs to those steps change. |
+| `sdqc/analyzer.py` | Call `validator.py`, `outliers.py` and `statistics.py` to derive issues, rows, indicators and groups. Complete these before calling `recommendations.py`. |
+| `sdqc/visualization.py` and `reporting.py` | Consume the same completed result for chart series, annotated CSV and standalone HTML. No independent issue detection or statistics in views. |
+| `data/samples/`, `tests/`, `scripts/benchmark.py`, `docs/` | Synthetic fixtures, checks, repeatable timings and evidence. Create each file at its milestone. |
+
+Keep Streamlit out of the domain. Use small typed functions and explicit boundary errors. Exclude logins, multi-user features, databases, separate APIs or backends, cloud storage, AI/ML, Excel/PDF input, editing, deletion, automatic repair and imputation. Extra charts, themes and native PDF generation are optional. Browser printing of HTML suffices for the planned release.
+
+## D02 · Data contract and session lifecycle
+
+- `Dataset` retains immutable upload bytes, display filename, byte length, SHA-256, exact headers, ordered textual cells and 1-based logical record numbers. Column positions remain stable even if display labels look similar. Derived numeric arrays and masks are separate. Treat the raw table as read-only throughout.
+- `ColumnProfile` records proposed and approved types, numerator, denominator, ratio and evidence. `AnalysisConfig` freezes encoding, delimiter, decimal convention, markers, types, measurements, required columns, axis, per-column rules and sources, and estimation choices.
+- `AnalysisResult` references the source snapshot and includes approved config, profiles, effective criteria and availability, numeric series, `QualityIssue` entries, `RowResult` entries, indicators, `ColumnStatistics` groups, separate `Recommendation` entries, engine version and analysis time with time zone. Refer to raw values by stable coordinates where practical. Keep issues and notes in deterministic record and column order.
+- Identify a result by current upload generation, source digest, digest of a canonical typed config and engine version. Use stable serialization, preserving meaningful order and sorting unordered sets. Keep session identity and timestamps out of analytical calculations. Same bytes, settings and version must reproduce classifications, statistics and recommendations.
+- On replacement or removal clear file-specific state, widgets and downloads, even for identical bytes. On parse changes rebuild from bytes. On marker or decimal changes refresh profiles and review dependent settings. Any analysis-setting change, failed run or incomplete run blocks old exports. Enable both downloads only after a successful current run and recheck identity on download. Display-only filtering never changes totals or exports.
+
+## D03 · Strict CSV intake and preservation
+
+Accept one CSV per session. Check extension, size and structure before analysis. Show filename and size. Apply the SRS limits of **20 MB**, **100,000 logical data records** and **100 columns** inclusively. Check bytes before decoding, width at the header and count while reading. Stop on the first excess. Keep transport limits consistent with the approved byte definition. See Q1.
+
+Decode strictly as UTF-8 or UTF-8 with BOM. Preserve the BOM in the source bytes and consume it as a signature during decoding. Try comma, semicolon and tab with quote-aware parsing. Prefer the standard library CSV reader with strict quote and width checks, including explicit checks where the reader would tolerate malformed input. Validate the entire chosen interpretation. Ambiguity requires manual selection and revalidation. Do not rescue malformed multi-column data by silently treating it as a single column. Allow genuine single-column files with explicit confirmation when dialect evidence is inconclusive.
+
+Reject empty files, empty or whitespace-only headers, duplicate headers, malformed quotes and records with inconsistent widths. Proposed header comparison uses exact decoded text, preserving case and spacing. Warn about lookalike labels. Treat a physical blank record with no fields as a structural error. A correctly shaped record of empty fields is data. Keep escaped quotes, quoted delimiters and embedded newlines. Record 1 follows the header even when fields span physical lines. A header-only file gets a no-measurements message and a route to upload another file.
+
+Construct the raw table only after structural checks. Disable automatic NA recognition, type coercion, header rewriting and row skipping. Show dimensions and a limited, clearly labeled preview. Retain `001`, `NA`, whitespace and formula-like strings literally. Give safe errors with a logical location when known and a recovery action. Never include a traceback, private path or uploaded content in diagnostic logs.
+
+## D04 · Dynamic schema and numeric interpretation
+
+1. Profile every column across the full dataset. Test missingness first for **all** columns. Empty and whitespace-only cells are missing. The baseline markers include `NaN`, `NULL` and `—` according to column settings. Review `NA` explicitly. Zero is a reading. Keep raw text unchanged. See Q2.
+2. For profiling and later measurement validation, use the same numeric conversion. Propose a trimmed token with optional sign, decimal point or comma as selected for the file, and optional base-10 exponent. Require a digit, reject grouping, embedded units and mixed decimal conventions. Never guess a locale. Exclude non-finite conversions. A decimal comma inside comma-delimited data needs valid CSV quoting. Block conflicting settings and disclose unsupported or ambiguous representations.
+3. Compute `finite conversions / non-missing cells`. Show counts, ratio, proposed type and reasons. An empty denominator yields **undetermined** and N/A. At **≥80%** propose numeric unless identifier or temporal evidence intervenes. Below 80% with some finite values, highlight for review. With no numeric or other evidence propose text/category.
+4. Propose date/time for consistent, unambiguous calendar or timestamp forms. Repeated fixed-width zero padding, code patterns or an identifier-like label with supporting value evidence suggest identifiers. A name, unique values or increasing numbers alone cannot establish a type, unit or time order. Surface conflicting hints for review. Never silently map numeric dates, identifiers or row indices to measurements.
+5. Allow explicit type overrides, measurement selection, optional numeric/time axis and optional required-column list. Validate referenced columns, type compatibility and rule conflicts. Report absent columns only against the supplied reference. Never synthesize them. Without approved measurements retain preview, type review and missing checks, and explain unavailable statistics and charts.
+
+## D05 · Classification and outliers
+
+Apply the following sequence per column. One cell cannot be both missing and invalid.
+
+1. Record missing cells under D04. In approved measurements only, classify remaining non-numeric or non-finite values such as `Inf` as invalid. Ordinary text in a text column is allowed. Whitespace around a successfully parsed number is no error.
+2. Select one mode per measurement. **Automatic** is the default. **Manual** replaces IQR and retains supplied source or note. Reject reversed or non-finite bounds and conflicting modes. **Disabled** skips outlier checks only. Never derive physical limits from names, units or a distribution.
+3. For automatic mode use all finite readings in that column once. Require **n ≥ 8**. In ascending order use zero-based position `(n − 1)p` with linear interpolation between adjacent ranks at `p = 0.25` and `0.75`. Set `IQR = Q3 − Q1`. Require **IQR > 0**. Use `[Q1 − 1.5 × IQR, Q3 + 1.5 × IQR]`. Never trim and recompute. If unavailable, give the reason, flag nothing automatically and offer manual bounds.
+4. Compare unrounded finite readings. Both endpoints are accepted. Flag only `x < lower` or `x > upper` as suspicious. Record mode, actual bounds, reason, raw value and location. A flag calls for review. Keep the observation. Surface numerical overflow or unusable criteria explicitly.
+5. Preserve every issue. Assign one primary row status using **INVALID > MISSING > NEEDS_REVIEW > VALID**. VALID means no issue detected under the applied rules. Show missing counts by column and overall, separate cell counts by category, unique affected rows and valid rows. Status totals must equal the number of records.
+
+## D06 · Statistics and scientific interpretation
+
+For each approved measurement, compute count, mean, minimum and maximum separately for all finite readings (including suspicious values) and the unflagged subset. Exclude missing and invalid cells and all suggested values. Membership is per cell, so an issue in another column cannot remove a usable reading. Show sample sizes and N/A for unavailable statistics in empty groups, with zero observations disclosed. Keep full precision for decisions and round only for display. Label evaluated, unavailable and disabled criteria distinctly. See Q4 for interpreting an unevaluated group.
+
+## D07 · Independent recommendations
+
+Only a completed analysis supplies evidence. Reference the issue and show record, column, original value, issue type, optional proposed value, method, rationale and limitations. Allow separate informational formatting notes. Never feed a suggestion back into another calculation, row status, issue counter, raw or annotated table. No apply control or editable cells.
+
+| Evidence and user choice | Action |
+|---|---|
+| Unambiguous numeric formatting under selected settings | May show trimming or decimal normalization preserving numeric meaning. No guessing separators or rewriting identifiers. Keep optional formatting notes outside error counts. |
+| Missing or non-numeric measurement, estimates off | Default to source review with no numeric value. |
+| Median explicitly selected | Require at least **5 unflagged** usable readings from the same measurement. Use the middle value or mean of the two middle values. Exclude the target, flagged readings and estimates. |
+| Interpolation explicitly selected for an ordered series | A missing target must lie strictly between two valid measured points on an approved increasing numeric/time axis. Use `yL + (yR − yL) × (x − xL) / (xR − xL)` with consistent elapsed units. No extrapolation, sorting to force order or chaining. See Q5. |
+| Suspicious reading, ambiguous formatting, failed prerequisites or unsafe calculation | Explain the limitation and recommend checking the source, instrument or units. Leave the alternative absent. Never replace an outlier with a mean or switch methods silently. |
+
+Clearly label every estimate as an estimate with its supporting evidence. A proposed value never establishes a true measurement.
+
+## D08 · Presentation, export and privacy
+
+- Guide users through Upload & Preview, Column Profile & Settings, Overview, Issues & Statistics, Visualizations, Correction Recommendations and Export. Offer clearly labeled synthetic samples. Cover empty, loading, stale, successful and error states, keyboard use, readable contrast, text status labels and narrow screens.
+- Show read-only row statuses and filter issues by column, status and type. Show record, raw value and reason. Filter the separate, manually copyable recommendation section by issue type and method.
+- Plot finite measurements in original order against logical record number or the approved numeric/time axis. Keep gaps for invalid or missing readings or unusable coordinates. Never connect across gaps or substitute zero. Use both color and marker shape for suspicious values. Show effective bounds. Disclose any display sampling without changing totals.
+- Annotated CSV uses UTF-8 with explicit CSV quoting and a declared dialect. Preserve every original logical field, header and position. Append only `SDQC_Status` and `SDQC_Reasons`. For each collision choose the first free suffix `_2`, `_3`, … against original and already allocated names, conservatively comparing case-insensitively. Disclose chosen names. Include all reasons without alternatives. Warn before download that spreadsheets may execute formula-like text. Do not prefix or alter cells.
+- Standalone HTML includes file identity and structure, analysis time, engine version, profiles, settings, effective criteria and availability, indicators, statistics, issue details, separate recommendations and limitations. Escape all untrusted strings including filenames, headers, rule notes and recommendations. Use a static, locally printable document without active content or remote assets.
+- Treat all input as data. Keep upload and generated outputs in session memory until an explicit download. No shared private caches, automatic disk persistence, source logging, telemetry, external analytics, remote fonts, CDNs or outbound runtime requests. Use safe text rendering and non-sensitive errors with a return to settings or upload. Never publish private data.
+
+## D09 · Verification and performance policy
+
+Use independently calculated fixtures, exact string and count comparisons and appropriate absolute or relative tolerance **1e-9** for numeric tests. Never use test tolerance to change an inclusive decision boundary. The target is **10,000 records × 20 columns within 5 seconds** excluding upload and rendering on a documented machine. There is no runtime promise at the input limits. The [verification plan](TRACEABILITY.md#performance-protocol) defines the proposed timed phases and evidence. Record missed targets explicitly.
+
+## Owner review and engineering risks
+
+No item below prevents isolated setup or synthetic fixture design in M1. Confirm consequential choices with the owner before implementing the affected behavior. Record the outcome here. A change to the SRS itself needs explicit approval.
+
+| Item and decision point | Proposed interpretation | Alternative and consequence |
+|---|---|---|
+| Q1 · M2 · 20 MB | Use 20,000,000 source bytes, including any BOM. Accept equality. | 20 MiB permits 20,971,520 bytes. The UI, transport and core must agree on the advertised cutoff. |
+| Q2 · M2 · Marker collisions | Match configured tokens exactly after trimming, case-sensitive. Keep `NA` literal until approved per column. Reject markers conflicting with zero. | Case-insensitive matching or treating `NA` as missing by default changes text categories, conversion ratios and counts. |
+| Q3 · M2 · Missing required column | Block analysis with a named schema discrepancy until the user revises the reference or file. | An acknowledged warning permits analysis of an incomplete experiment. Never create missing cells for an absent column. |
+| Q4 · M3/M4 · Unevaluated rules | If disabled or unavailable, show all finite readings as unflagged with an explicit “not evaluated” qualification. Require an evaluated criterion for estimate donors pending confirmation. | Mark the second group unavailable or allow unscreened donors with disclosure. The choice affects comparisons and estimates for small samples. |
+| Q5 · M4 · Estimate eligibility | Median for missing or non-numeric targets. Interpolate only an isolated missing cell on a complete, strictly increasing approved axis with adjacent finite unflagged neighbors. Abstain on non-finite tokens. | Allow runs of missing values between measured endpoints or widen eligible invalid targets for median. Broader eligibility changes the assumptions and risk of misleading estimates. |
+| Q6 · M2/M3 · Domain range | Require two finite endpoints and allow equal endpoints, since only reversed bounds are prohibited. | One-sided limits need explicit UI and reporting conventions. Rejecting equality would preclude exact-value ranges. |
+
+Watch for biased profiles when most readings are malformed, scientifically genuine extremes, loss of precision at numeric limits and oversized issue lists. Show the evidence and allow review. Exercise extreme numbers and dense issue loads before release. At the shape limits up to ten million cells may need attention. Reuse raw coordinates, page presentation and measure memory pressure. Fail clearly on incomplete analysis or export, never truncate evidence silently.

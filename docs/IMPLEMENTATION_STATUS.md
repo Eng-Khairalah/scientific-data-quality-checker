@@ -1,0 +1,92 @@
+# SDQC implementation status
+
+## Current handoff · 15 December 2026 · M1 COMPLETE
+
+The owner approved M0 and resolved Q1–Q6. M1 delivers a runnable local sample browser, project environment, pinned dependencies, module boundaries, four synthetic CSVs, expected outcomes and foundation tests. **Stopped for owner review. M2 has not started.** The engineering history below is the original M0 snapshot. Its pending approvals, setup state and proposed Q4 interpretation have been superseded.
+
+| Check | M1 evidence |
+|---|---|
+| Environment | Local `.venv` on Python 3.11.17 with private package paths. `.\.venv\Scripts\python.exe -m pip check` found no broken requirements. Direct imports and 40 resolved pins verified. |
+| Foundation | `.\.venv\Scripts\python.exe -m pytest -q` produced 12 passed in 9.35 s, zero failures and zero skips. All four sample inputs and their raw text were inspected. No T01–T16 acceptance results. |
+| Startup | Streamlit running on [127.0.0.1:8501](http://127.0.0.1:8501) at verification. Usage statistics off. `.\.venv\Scripts\python.exe scripts/check_local.py` received HTTP 200 for health and root. Browser sample switching and integrity CSV download confirmed. |
+| Git | Initialized local Git with no commits, staging, remotes or publishing. Original ZIP retained and ignored. SRS v1.0 unchanged. |
+
+Changes include `.gitignore`, `.streamlit/config.toml`, `app.py`, `README.md`, `requirements.txt`, `requirements-win-py311.lock`, `sdqc/`, `data/samples/`, `tests/test_foundation.py`, `scripts/check_local.py`, the three M0 engineering documents with historical records retained, and the [M1 verification report](M1_VERIFICATION_REPORT.md). That report records exact operational commands, observed results, file inventory and limitations.
+
+Review [decisions](DECISIONS.md), [traceability](TRACEABILITY.md) and the [sample guide](../data/samples/README.md). No known setup blocker remains. The next milestone requires **explicit owner authorization for M2**. Recheck the working tree, interpreter, pins and tests first. Implement strict CSV intake, dynamic profiles, configuration and state invalidation only under that authorization. Enforce approved Q1–Q3 and Q6 at the applicable boundaries. Q4 and Q5 govern subsequent analysis and recommendations. No private-data, benchmark or full release claims have been made.
+
+## Historical M0 record
+
+**15 December 2026 · M0 COMPLETE · Owner review pending · M1 not started**
+
+The M0 planning gate is satisfied. The [requirements](SRS.md) are mapped, [technical decisions](DECISIONS.md) are recorded and the [verification matrix](TRACEABILITY.md) defines planned checks. No technical decision blocks M1 setup or synthetic fixtures. Owner authorization is required to start M1. Completion here applies only to planning.
+
+| Scope | Evidence at handoff |
+|---|---|
+| Baseline | English SRS v1.0 dated 15 December 2026. No requirement changes or approved deviations. |
+| Requirements | 21 FR, 7 BR and 11 NFR mapped. All 39 remain planned. No product requirements implemented or verified. |
+| Acceptance | All 16 SRS scenarios mapped. None executed. No product test counts, performance measurements, screenshots or release evidence exist. |
+| Environment | Inspected existing interpreters and distribution metadata only. No project environment, dependency installation, pins, application modules, sample files or test suite created. |
+| Version control | No Git working tree detected. No diff, branch or commit to report. No initialization, remote setup or publication performed. |
+
+## Workspace and change record
+
+The initial folder contained only `SDQC_Starter.zip` (19,247 bytes). Read all four instructions and specifications and the supplied ignore file directly from the ZIP before changing the workspace. No prior decision, status or traceability files existed. Following [START_HERE](../START_HERE.md), extracted only the five inspected entries into the workspace root without overwriting anything. Retained the original archive.
+
+| File set | Action |
+|---|---|
+| `AGENTS.md`, `START_HERE.md`, `.gitignore`, `docs/SRS.md`, `docs/MASTER_PROMPT.md` | Restored byte-for-byte from the starter. Existing ignore rules remain as supplied. |
+| `docs/DECISIONS.md` | Created the architecture and scientific baseline, risk analysis and Q1–Q6 for review. |
+| `docs/TRACEABILITY.md` | Created requirement and scenario mappings, independent expected results, security and acceptance checks and benchmark protocol. |
+| `docs/IMPLEMENTATION_STATUS.md` | Created this environment record, gate assessment and milestone plan. |
+
+Archive SHA-256 is `1858E72137B505AB9DC7254A860A01DEBC955160AD5274BFFA3ABB7F40D88362`. SRS SHA-256 is `D2FDFE94A694C31C53EC0F3388554447A84B64B52CB02098FCD89FC354A65CDE`.
+
+## Observed environment
+
+| Check | Observation |
+|---|---|
+| Host | Windows x64, NT build 10.0.26300.10251, PowerShell 7.7.0, Intel Core i7-13620H, 16 logical processors visible. M7 must document its actual reference machine. |
+| Git | `git version 2.56.1.windows.1`. Status returned “not a git repository”. File inventory and starter hashes provide the local comparison. |
+| Python discovery | `py -0p` found no registered installations. The PATH command `python` resolves to Anaconda Python 3.13.5. A targeted local environment scan found Anaconda Python 3.11.17 in `%USERPROFILE%\anaconda3\envs\ai_course\python.exe`. Both expose `venv` and `ensurepip`. |
+| PATH Python metadata | pip 25.1, NumPy 2.1.3, Pandas 2.2.3, Plotly 5.24.1, Pytest 8.3.4, Streamlit 1.45.1. |
+| Python 3.11 metadata in isolated mode | pip 26.2.1, NumPy 2.4.6, Pandas 3.0.6, Plotly 7.1.0. No Streamlit or Pytest distribution found in this scan. |
+
+Prefer the 3.11.17 executable as the candidate for creating a separate `.venv` in M1. Do not alter or depend on packages in the existing course environment. Availability of metadata does not demonstrate successful imports, dependency compatibility or clean environment creation. Verify these in M1 and document the actual interpreter and pins. Reassess the interpreter if isolation or compatibility fails.
+
+## M0 verification record
+
+The following summarizes the commands and read-only checks actually used. Inline probes are described by their operations. No application command was run.
+
+| Command or operation | Observed result |
+|---|---|
+| `Get-Location`, `Get-ChildItem -Force` and `Get-Item` on requested paths | Loose starter files initially absent. Archive inspection resolved the missing paths. |
+| `[System.IO.Compression.ZipFile]::OpenRead`, entry listing and `StreamReader.ReadToEnd()` | Inspected all five archive members before extraction. Read the SRS, Master Prompt, repository instructions and starting instructions in full. |
+| `Get-FileHash -Algorithm SHA256` on starter streams and extracted files | 5/5 hashes matched. The archive and SRS digests above were independently compared with the current files. |
+| `git --version` and `git --no-optional-locks status --short --branch` | Git available, status unavailable outside a repository. |
+| `$PSVersionTable.PSVersion`, OS and processor probes, `Get-Command`, `py -0p`, `python -B -V` | Versions above. An initial broad registry read raised a conversion error. A targeted `Get-ItemPropertyValue` query returned the processor name. |
+| `python -B -c` and direct 3.11 `-B -I -c` probes using `importlib.metadata` and `importlib.util.find_spec` | Existing distributions and standard library module availability recorded above. No framework import or startup smoke test. |
+| `python -B -I -c` inline document audit using `re`, `zipfile` and `hashlib` | Compared SRS IDs to individual matrix rows. 21/21 FR, 7/7 BR, 11/11 NFR and 16/16 scenario IDs matched once each. All 16 scenario requirement sets matched §10 after expanding ranges. No duplicate or missing IDs. |
+
+The document audit checks coverage and structure. It provides no scientific or runtime pass evidence. Manual review covered the workflow, definitions, edge cases, proposed defaults, risks and [Master Prompt](MASTER_PROMPT.md) gates.
+
+## Implementation plan and exit gates
+
+Every milestone below is **pending**. Work sequentially, one authorized milestone and one editing agent at a time. At each handoff update this record and the matrix with changed files, actual commands, results, unresolved items and the next gate. Stop for owner review. Do not advance past a blocking failure.
+
+| Milestone | Planned work | Required exit evidence |
+|---|---|---|
+| M1 · Foundation | Verify the interpreter, create a local virtual environment, pin compatible packages, add the minimal package and Streamlit entry point. Bind to loopback, disable telemetry and review ignore rules for local artifacts, caches, credentials and uploads. Prepare clean and mixed synthetic CSVs from at least two disciplines, including SRS §7.2 and an IQR-eligible sample. Document configurations and expected results. | Record installation and import checks, local startup and accessibility where supported, and fixture readability. Record any environment limits. Do not advertise incomplete features. |
+| M2 · Input and profiling | Resolve Q1–Q3 and the range settings in Q6. Implement strict CSV limits and structure, raw preservation, fingerprint, preview, dynamic profiles, overrides and invalidation contract. | T01–T03 and available core portions of T13–T15. Verify two unrelated schemas, exact text preservation, ambiguity, malformed, header-only, all-text and all-missing cases. Track UI checks separately. |
+| M3 · Analysis | Resolve Q4 group semantics. Implement missingness, numeric validity, automatic/manual/disabled criteria, complete issue and row results, counts and both statistics groups. | T04–T08 and relevant integrity and determinism checks. Reproduce §7.2, including four rows, one valid, three affected, one of each issue and Signal means 222.05 and 24.1. Verify thresholds, empty groups and immutability. |
+| M4 · Recommendations | Resolve Q4 donor eligibility and Q5. Add separate formatting guidance, opt-in median and interpolation, explicit abstention and limitations. | T10–T11 and relevant T14 checks. Prove default-off behavior, rejection of unsafe estimates, no outlier substitution and unchanged source, classifications and statistics. |
+| M5 · Dashboard | Connect the core to the guided English interface. Include settings, empty/error/stale states, accessible filters and charts, sample flows and separate recommendations. | T09, T13 and UI portions of T01, T03, T07, T10 and T16. Verify file replacement, setting changes, keyboard, contrast and narrow layouts. Record browser limitations and defer only export-dependent checks to M6. |
+| M6 · Outputs | Deliver annotated CSV and escaped standalone HTML from the current result. Include collision handling, spreadsheet warning and stale-download protection. | T12, full T16 and deferred integration checks. Compare actual downloads with the source and canonical results. Verify quoted fields, identifiers, formula-like content, offline viewing and separate suggestions. |
+| M7 · QA and user acceptance | Run T01–T16 and regressions, review all 39 requirements, validate privacy, security, recovery and usability, and benchmark 10,000 × 20. Create `docs/TEST_REPORT.md` with real evidence. | All essential checks pass with no unresolved integrity or security blockers. Record hardware, software, input parameters, repetitions, raw timings, any 5 s miss, and manual or environmental limitations. |
+| M8 · Delivery | Complete English README, setup and launch rehearsal, example outputs, scientific guidance, optional synthetic screenshots, evidence and traceability. Check SRS §11.1 deliverables and inspect Git changes, ignored files, secrets and private data. | Validate reproducible setup and the mandatory application, mixed sample, report, CSV, tests, README and GitHub repository. Obtain explicit publication authorization and confirm destination. If unavailable, document the pending GitHub deliverable and keep publication on hold. |
+
+## Review checkpoint
+
+Review [D01–D09 and Q1–Q6](DECISIONS.md) before the affected work. Marker policy, absent required columns, unscreened values and interpolation eligibility can change scientific interpretation. Disk-free processing of dense issue sets, numerical precision, offline operation and the 5 s target require measured evidence. No reference hardware performance is assumed.
+
+The next possible action is **M1 only**, after explicit owner approval. Before resuming, read the [repository instructions](../AGENTS.md), SRS, Master Prompt and current engineering documents. Inspect the workspace, actual code if any, Git status and diff if available. No application is available to launch at M0.

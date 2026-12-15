@@ -1,0 +1,142 @@
+# SDQC requirements and verification matrix
+
+## Current coverage · M1 · 15 December 2026
+
+M0 approved. The original 39 requirement rows and 16 SRS scenarios are preserved below as the historical plan. **Every SRS scenario remains pending.** The current evidence below supersedes the baseline for foundation work only. No FR, BR or NFR has full release acceptance. See the [M1 report](M1_VERIFICATION_REPORT.md) for commands and the [approved decisions](DECISIONS.md) for Q1–Q6.
+
+| Scope | M1 implementation and verification | Remaining evidence |
+|---|---|---|
+| Privacy · NFR-06, NFR-10 | Partial. [.streamlit/config.toml](../.streamlit/config.toml) restricts the listener and disables usage statistics. `test_local_streamlit_configuration` checks file and effective settings. The live socket listened on 127.0.0.1 only. [.gitignore](../.gitignore) covers local data and secrets. | Session isolation, upload privacy, log, network and export security checks remain open. |
+| Module boundaries · NFR-08 | Partial. [Package](../sdqc/__init__.py) and `test_package_imports_without_loading_streamlit` verify independent imports. | Implement actual typed core functions and review dependencies and interfaces. |
+| Windows setup · NFR-09 | Partial. [Setup](../README.md), direct pins and [resolved constraints](../requirements-win-py311.lock) on Windows. `test_dependencies_import_at_pinned_versions` and `test_project_layout` passed. | Rehearse a fresh checkout at delivery. |
+| Interface · NFR-05, NFR-07 | Foundation only. [Entry point](../app.py), `test_app_runs_and_selects_original_samples` and [HTTP checks](../scripts/check_local.py) exercised the sample browser. | Real workflow, invalid inputs, error recovery, accessibility and responsive testing remain pending. |
+| Fixture inputs · FR-01–FR-06, FR-08–FR-13, BR-01–BR-05, NFR-01–NFR-02 | Inputs only. [Four documented fixtures](../data/samples/README.md) checked by `test_fixture_structure` (four cases), `test_srs_source_matches_specification`, `test_physics_and_environmental_inputs` and `test_integrity_tokens_and_multiline_record`. | The tests use the standard library to inspect bundled text. No application parser, profiling, classifications, validation or statistics were tested. |
+
+[Foundation tests](../tests/test_foundation.py) produced **12 passes**. Separate HTTP checks succeeded. Downloading the original synthetic CSV does not exercise annotated export or the full workflow. All other requirements remain planned.
+
+### Approved refinements to future checks
+
+| Decision | Additional checks for the corresponding scenarios |
+|---|---|
+| Q1 · FR-01, NFR-04 | T15 must distinguish 20,000,000 source bytes from 20,000,001 before analysis. Test 100,000 records and 100 columns independently. |
+| Q2 · FR-08, BR-03 | T03–T04 check trimmed exact case, opt-in `NA`, zero and preserved originals. |
+| Q3 · FR-05, FR-21 | T03 blocks analysis only when explicitly required names are absent and verifies recovery. |
+| Q4 · FR-10–FR-12, BR-04, BR-06 | T05, T08 and T11 verify coverage, separate unevaluated counts, exclusion from the second group and donor pool, and N/A when no evaluated unflagged readings exist. |
+| Q5 · FR-16–FR-18, BR-06 | T10–T11 check disabled defaults, ≥5 eligible donors for median, isolated interpolation with approved increasing axis and eligible neighbors, no extrapolation or outlier replacement. |
+| Q6 · FR-06, FR-10, BR-05 | T06 checks two finite endpoints, equality, rejection of reversal and substitution for automatic bounds. |
+
+## Historical M0 record
+
+**M0 · 15 December 2026 · SRS v1.0**
+
+[SRS](SRS.md) §§3–6, 9–10 supply the requirement IDs, scenarios and acceptance criteria. [Decisions](DECISIONS.md) defines the proposed interpretation. [Implementation status](IMPLEMENTATION_STATUS.md) records actual work. This matrix is a plan. **Planned** means unimplemented and unverified. **Not run** means no scenario evidence exists. No row claims a pass.
+
+Module names below resolve to `sdqc/<name>.py`, except `app` for `app.py`, `config.toml` for `.streamlit/config.toml` and `benchmark` for `scripts/benchmark.py`. Each row identifies its first relevant milestones. M7 rechecks all rows. When implementation starts, attach actual code and test references, run evidence and remaining gaps before changing a status.
+
+## Functional requirements
+
+| ID | Required behavior | Planned modules and milestones | Verification | Status |
+|---|---|---|---|---|
+| FR-01 | One CSV per session with name and size, reject unsupported or oversized uploads, never execute content. | loader, app · M2/M5 | T01, T02, T15, T16 and security checks | Planned |
+| FR-02 | UTF-8/BOM and comma, semicolon or tab detection, manual choice on ambiguity, strict header and record checks, header-only notice. | loader, config, app · M2/M5 | T01–T03, T16 including quoted multiline records | Planned |
+| FR-03 | Retain bytes, textual values, order and dimensions. Limit preview and number logical records from 1. | models, loader, app · M2/M5 | T01, T12, T14 and byte comparison | Planned |
+| FR-04 | Propose numeric, date/time, text/category, identifier or undetermined with ratio and evidence for arbitrary schemas. | profiler, models, app · M2/M5 | T03, T16 and threshold fixtures | Planned |
+| FR-05 | Override types, measurements, axis and optional required columns. Protect identifiers and dates. | profiler, config, app · M2/M5 | T03, T09, T16 and absent-reference check | Planned |
+| FR-06 | Review markers, decimal convention, per-column IQR/manual/off, bounds, conflicts and unavailable criteria. | config, outliers, app · M2/M3/M5 | T03, T05, T06, T13 | Planned |
+| FR-07 | Reset state on replacement, isolate sessions and prevent stale exports. | models, config, app, reporting · M2/M5/M6 | T13, T16 and two-session check | Planned |
+| FR-08 | Check blanks and approved markers before conversion. Preserve zero and count missing cells per column and overall. | validator, analyzer, app · M3/M5 | T04, T07 and all-text check | Planned |
+| FR-09 | Flag non-numeric and non-finite measurement cells only, retaining raw values. | validator, analyzer · M3 | T04, T07 | Planned |
+| FR-10 | Flag finite readings under the applied rule with criterion, bounds and reason. Preserve outliers. | outliers, analyzer · M3 | T05, T06, T08 | Planned |
+| FR-11 | One primary status per logical record with every issue retained. | models, analyzer · M3 | T07, T16 and priority fixtures | Planned |
+| FR-12 | Count, mean, minimum and maximum for all finite and unflagged groups, sample sizes and N/A for empty statistics. | statistics, analyzer, app · M3/M5 | T08, T10, T12 | Planned |
+| FR-13 | Display dimensions, cell counts by issue and unique affected and valid rows. | analyzer, app · M3/M5 | T07, T12, T16 and count reconciliation | Planned |
+| FR-14 | Filter by column, status and issue type. Show row, column, raw value, reason and separate statuses without alternatives. | app, models · M5 | T07, T16 and filter interaction | Planned |
+| FR-15 | Plot against record or approved time/numeric axis with distinct markers, colors, limits and honest gaps. | visualization, app · M5 | T09, T16 and chart inspection | Planned |
+| FR-16 | Link each applicable note to row, column, original value and issue. Include optional value, method, rationale and limitations. | recommendations, models, app · M4/M5 | T10–T12 | Planned |
+| FR-17 | Unambiguous formatting, optional estimates or source/instrument review. No automatic outlier replacement. | recommendations · M4 | T10, T11, T14 | Planned |
+| FR-18 | Separate copyable section with issue and method filters. No apply, editing or alternative values in the table or annotated CSV. | app, reporting · M5/M6 | T10, T12, T16 | Planned |
+| FR-19 | Annotated CSV preserves raw table and only adds disclosed, collision-free status and reasons. Warn about spreadsheet formulas. | reporting, app · M6 | T12, T16 and full reparse | Planned |
+| FR-20 | Download escaped standalone HTML with identity, structure, time, version, settings, criteria, indicators, statistics, issues, separate notes and limitations. | reporting, app · M6 | T12, T16 and offline inspection | Planned |
+| FR-21 | Handle absent data, parse failure, insufficient evidence and export failure with safe messages and recovery paths. | loader, config, analyzer, app, reporting · M2–M6 | T02, T05, T11, T16 and forced failures | Planned |
+
+## Business rules
+
+| ID | Invariant | Planned modules and milestones | Verification | Status |
+|---|---|---|---|---|
+| BR-01 | Immutable source, separate numeric representation, no edits, dropped records or imputation. | models, loader, analyzer, reporting · M2–M6 | T01, T10, T12, T14 | Planned |
+| BR-02 | Exclude missing tokens, use ≥80% finite conversions with identifier/time safeguards. Surface mixed columns and undetermined empties. | profiler, config · M2 | T03 and exact threshold checks | Planned |
+| BR-03 | Blanks, whitespace and configured `NaN`, `NULL` and `—` precede conversion. Missing and invalid are disjoint. | config, profiler, validator · M2/M3 | T03, T04 | Planned |
+| BR-04 | Single-pass linear quartiles at 25% and 75%, n ≥ 8, IQR > 0, inclusive 1.5 × IQR fences. | outliers · M3 | T05 and fence equality fixtures | Planned |
+| BR-05 | Researcher range replaces IQR. Show supplied provenance. No assumed scientific range. | config, outliers, app, reporting · M2/M3/M5/M6 | T03, T06, T12 | Planned |
+| BR-06 | Estimates off by default. Median needs ≥5 unflagged values. Interpolation needs an approved increasing ordered axis and valid bracketing points. No extrapolation or statistical reuse. | recommendations, config, statistics · M4 | T10, T11, T14 | Planned |
+| BR-07 | Same input, settings and version reproduce analytical outputs. Expose criteria independently of varying metadata. | models, analyzer, recommendations, reporting · M2–M6 | T12–T14 | Planned |
+
+## Non-functional requirements
+
+| ID | Acceptance target | Planned components and milestones | Verification | Status |
+|---|---|---|---|---|
+| NFR-01 | Unchanged fingerprint, original headers, logical values, counts and order after export. | loader, models, reporting · M2/M6 | T01, T12, T14 and byte checks | Planned |
+| NFR-02 | Independently calculated answers, relative or absolute tolerance 1e-9 where appropriate. | validator, outliers, statistics, recommendations · M3/M4 | T04–T08, T11 and worked expectations | Planned |
+| NFR-03 | 10,000 × 20 analysis within 5 s on documented hardware, excluding upload and rendering. | analyzer, benchmark · M7 | T15 and timing protocol below | Planned |
+| NFR-04 | Accept up to 20 MB, 100,000 data records and 100 columns. Reject each excess before analysis. | loader, config.toml, app · M1/M2/M5 | T15 at each boundary | Planned |
+| NFR-05 | Specified cases avoid crashes and give actionable errors. | loader, config, app, reporting · M2–M7 | T02, T16 and failure recovery | Planned |
+| NFR-06 | Local-only processing, no automatic saving or transmission of uploads. | config.toml, app, reporting · M1/M5–M7 | T13, T16 and runtime privacy audit | Planned |
+| NFR-07 | Clear preview, settings feedback, labels, filters and responsive guided workflow. | app, visualization · M5–M7 | T09, T16 and manual accessibility checks | Planned |
+| NFR-08 | UI-independent logic, documented interfaces, analysis rules and testable functions. | sdqc package, tests, docs · M1–M8 | Dependency review and core tests without Streamlit UI | Planned |
+| NFR-09 | Documented Windows setup and isolated Python environment. | requirements.txt, README, .venv · M1/M8 | Clean setup, import and launch rehearsal | Planned |
+| NFR-10 | Inert CSV, safe HTML, Excel warning and no sensitive logging or paths. | loader, app, reporting · M2/M5–M7 | T02, T12, T16 and adversarial fixtures | Planned |
+| NFR-11 | Deterministic results with applied criteria documented in report. | models, analyzer, reporting · M3–M6 | T12, T14 and metadata comparison | Planned |
+
+## SRS scenarios and acceptance checks
+
+The requirement column preserves the primary links from §10. The matrices above add supporting links. Core checks precede UI verification. The first milestone named owns the initial check and later milestones close integration gaps. Run all scenarios again at M7.
+
+| Scenario | SRS links | Planned modules and gates | Method and pass criterion | Status |
+|---|---|---|---|---|
+| T01 | FR-01–FR-03 | loader, app · M2/M5 | Upload valid CSVs covering supported encodings and delimiters. Verify metadata, limited preview, exact bytes, dimensions, order, literal tokens and logical numbering. | Not run |
+| T02 | FR-02, FR-21 | loader, app · M2/M5 | Reject empty files, blank or duplicate headers, bad quotes, wrong widths and bad decoding clearly. Distinguish header-only input. Check manual dialect recovery and no skipped rows. | Not run |
+| T03 | FR-04–FR-06 | profiler, config, app · M2/M5 | Use two unrelated schemas. Inspect evidence and ratios, change types, measurements, markers, decimal, bounds, axis and required columns. Reject conflicts. Cover all-text and all-missing data. | Not run |
+| T04 | FR-08, FR-09 | validator, analyzer · M3 | Test blanks, whitespace, configured tokens, literal `NA`, zero, non-numeric text and `Inf`. Verify type scope, raw strings, disjoint categories and totals. | Not run |
+| T05 | FR-10, BR-04 | outliers, analyzer · M3 | Check quartiles, inclusive fences and one-pass flags by hand. With fewer than eight finite readings or zero IQR require no automatic judgment, explanation and manual option. | Not run |
+| T06 | FR-06, FR-10 | config, outliers · M2/M3 | Manual bounds supersede automatic rules. Check endpoints, values just outside, source note, reversed bounds and disabled checking. | Not run |
+| T07 | FR-11, FR-13, FR-14 | analyzer, app · M3/M5 | Verify every reason, priority, separate cell and row counts and all three issue filters on multi-issue rows. | Not run |
+| T08 | FR-12 | statistics, analyzer · M3 | Compare both groups to hand calculations, retaining finite outliers in the first group. Empty group has no readings and N/A statistics. | Not run |
+| T09 | FR-15 | visualization, app · M5 | Inspect Plotly traces and visible charts for logical and selected axes, color plus shape, applicable limits, genuine zero and gaps without bridging. | Not run |
+| T10 | FR-16–FR-18 | recommendations, app, reporting · M4/M5/M6 | Test unambiguous formatting, ambiguous abstention, default-off estimates, opt-in estimates, outlier review and separate filters. Compare data, statuses, statistics and CSV before and after. | Not run |
+| T11 | FR-16, FR-17, BR-06 | recommendations · M4 | Check four versus five donors, excluded flags, unequal axis spacing, ordered time, duplicate/decreasing or unapproved axes, invalid neighbors, unsupported targets and endpoints. No extrapolation. | Not run |
+| T12 | FR-19, FR-20 | reporting, app · M6 | Reparse actual CSV downloads as text. Verify all source fields, quotes, newlines, leading zeros, collisions, only two annotations and no alternatives. Check Excel warning and safe offline HTML against result. | Not run |
+| T13 | FR-07 | models, config, app, reporting · M2/M5/M6 | Replace file, including same bytes under a new name. Change rules, fail a rerun and try stale downloads. Require reset or blocking until successful reanalysis. | Not run |
+| T14 | NFR-01, NFR-11 | loader, analyzer, recommendations, reporting · M2–M6 | Compare bytes and digest before and after. Repeat identical analyses and compare criteria, issues, statuses, statistics and notes excluding variable metadata. | Not run |
+| T15 | NFR-03, NFR-04 | loader, app, benchmark · M2/M5/M7 | Test exactly at and one unit beyond each cap independently. Require rejection before analysis on excess. Time the workload below and report the measured outcome. | Not run |
+| T16 | FR-01–FR-21 | app and all layers · M5/M6/M7 | Run clean and mixed synthetic flows from upload through settings, review, charts, recommendations and both downloads. Reconcile dimensions, indicators, statuses and criteria across outputs. | Not run |
+
+## Independent expected results
+
+These are hand-derived oracles for future tests. They are not observations from a running program.
+
+| Fixture | Expected result |
+|---|---|
+| T03 · `1, 2, 3, 4, bad` plus a blank in one column | 4/5 = 80% after exclusion. Propose numeric absent identifier or time evidence. Replacing 4 with text gives 3/5 and review. All missing gives undetermined and N/A. |
+| T05 · `0, 1, 2, 3, 4, 5, 6, 11` | Q1 = 1.75, Q3 = 5.25, IQR = 3.5, limits [−3.5, 10.5]. Only 11 flagged. Overall mean 4 and unflagged mean 3. |
+| T05 · Replace the preceding endpoints with −3.5 and 10.5 | Quartiles stay fixed. Both endpoints accepted. Separately, seven finite readings fail the size condition. Seven ones and 100 give IQR = 0 and no automatic flags. |
+| T04–T08 · SRS §7.2, Signal approved with [0, 100] | Four rows ordered VALID, MISSING, INVALID, NEEDS_REVIEW. One valid, three affected, one issue of each type. Signal (count, mean, min, max) = (2, 222.05, 24.1, 420) and (1, 24.1, 24.1, 24.1). With estimates off, rows 2–4 get review guidance only. |
+| T07 · Three measurements in one row containing `bad`, a blank and `101` under [0, 100] | Three issues with reasons, one affected row and primary INVALID. Repeat without `bad` to verify MISSING outranks NEEDS_REVIEW. |
+| T10–T11 · `1, 2, 3, 4, 5, 99` plus a blank under [0, 5] | Enabled median suggests 3 for the blank only. Removing 5 leaves too few donors. Never substitute for 99. Trimming ` 24.1 ` to `24.1` separately adds no error. |
+| T11 · Approved axis `0, 2, 5` and values 10, blank, 30 under [0, 40] | Enabled interpolation gives `10 + (30 − 10) × 2 / 5 = 18`. An endpoint gap, invalid neighbor or duplicate coordinate gives no estimate. |
+
+## Additional release evidence
+
+- **Integrity and recovery.** Assert exact fields, order and row counts after independent CSV decoding. Include an empty logical row of the correct width, a blank physical record, quoted newlines, literal formula prefixes and multiple derived-name collisions. Force upload, configuration and export errors. Check recovery and absence of stale outputs, paths or tracebacks.
+- **Privacy and security.** Inspect loopback binding, telemetry setting and outbound requests during offline operation. Exercise two isolated sessions using different synthetic sentinels. Inspect local writes, caches, logs and error displays for leakage. Use inert HTML-like strings in filenames, headers, cells and notes. Verify escaped text, absence of executable markup or remote assets, warning visibility and identical formula-like CSV fields.
+- **UI and portability.** Use Streamlit AppTest where suitable and a local browser for real downloads, keyboard use, text plus color, contrast, mobile widths, empty/loading/stale/error states and offline report viewing. Inspect chart data directly. Record manual and automated outcomes separately. Rehearse documented Windows setup in a fresh virtual environment, inspect module dependencies and run domain tests without a UI.
+- **Evidence discipline.** Use the project interpreter and `.\.venv\Scripts\python.exe -m pytest -q` when available. In M7 record commands, fixture configurations, versions, observed pass/fail/skip counts, manual outcomes, timings and unresolved gaps in `docs/TEST_REPORT.md`. The brief's three-test minimum does not replace the full milestone gates. A skipped or blocked check remains open.
+
+## Performance protocol
+
+Proposed M7 method for T15. Generate a fixed synthetic UTF-8 comma CSV with a header and 10,000 × 20 numeric observations using a documented seed. Include deterministic blanks, malformed numbers and finite extremes at recorded rates. Record generator version, byte size, digest, expected issue mix, all columns approved, default IQR and estimates off. Ensure the workload stays inside input caps.
+
+Start a monotonic high-resolution timer with bytes already in memory. Include parsing, profiling, configuration validation, analysis, statistics and recommendation generation through a completed result. Exclude interactive review, upload, UI rendering and download serialization. Document any separate phase timings. Use one untimed warm-up and five independent measured runs without cached results. Report every timing, median and maximum. Propose requiring each measured run to finish within 5 s to claim the target. Record CPU, RAM, OS, Python, package versions and test conditions. Verify output consistency across runs. Report any miss and investigate it.
+
+Separately test each limit with all other dimensions in range. Count data records only, including quoted multiline fields as one record. Stress dense issue lists and report memory or export limitations. There is no maximum-size latency commitment.
+
+**Release gate.** Require all essential checks, zero silent loss or mutation, consistent UI and downloads, clear criteria and separate recommendations. Resolve integrity and security blockers. Disclose target misses and environmental limitations. Preserve evidence for owner review before advancing.
