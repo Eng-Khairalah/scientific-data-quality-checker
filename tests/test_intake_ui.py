@@ -49,3 +49,40 @@ def test_header_only_ui_and_return_to_samples():
     app.radio[0].set_value("Synthetic samples").run()
     assert not app.exception and not app.file_uploader
     assert app.session_state.session.source.name == "srs_reference_example.csv"
+
+
+def test_private_upload_transport_and_preview_controls(monkeypatch):
+    """Exercise the same installed multipart parser above its 1 MiB default."""
+    import asyncio
+    import tempfile
+
+    import streamlit as st
+    from starlette.datastructures import Headers
+    from starlette.formparsers import MultiPartParser
+
+    uploader()
+    assert st.get_option("server.maxUploadSize") == 20
+    assert st.get_option("server.disconnectedSessionTTL") == 0
+    assert st.get_option("client.disableDataExport") is True
+    assert MultiPartParser.spool_max_size >= 20_000_000
+
+    def unexpected_rollover(self):
+        raise AssertionError("Upload spilled to disk")
+
+    monkeypatch.setattr(tempfile.SpooledTemporaryFile, "rollover", unexpected_rollover)
+    block = b"x" * 20_000_000
+
+    async def body():
+        yield b'--sample\r\nContent-Disposition: form-data; name="file"; filename="a.csv"\r\n\r\n'
+        yield block
+        yield b"\r\n--sample--\r\n"
+
+    async def inspect():
+        headers = Headers({"Content-Type": "multipart/form-data; boundary=sample"})
+        form = await MultiPartParser(headers, body()).parse()
+        try:
+            assert await form["file"].read() == block
+        finally:
+            await form.close()
+
+    asyncio.run(inspect())

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+from starlette.formparsers import MultiPartParser
 
 from review_ui import review_settings
 from sdqc.models import MAX_BYTES, Dataset, InputError
@@ -118,6 +119,11 @@ def parse_source(state: Session) -> Dataset:
 
 
 def main() -> None:
+    # Streamlit 1.68 uses Starlette multipart forms. Its default spill
+    # threshold is 1 MiB. Cover the server cap plus multipart overhead
+    # before exposing any uploader in this dedicated local process.
+    transport_mib = st.get_option("server.maxUploadSize")
+    MultiPartParser.spool_max_size = (transport_mib + 1) * 1024 * 1024
     st.set_page_config(page_title="Scientific Data Quality Checker", layout="wide")
     st.caption("SDQC  /  M2 · CSV intake and profiling  /  M1 sample library")
     st.title("Scientific Data Quality Checker")

@@ -1,6 +1,8 @@
 [server]
 address = "127.0.0.1"
 headless = true
+maxUploadSize = 20
+disconnectedSessionTTL = 0
 
 [browser]
 serverAddress = "127.0.0.1"
@@ -9,6 +11,7 @@ gatherUsageStats = false
 [client]
 showErrorDetails = "none"
 toolbarMode = "minimal"
+disableDataExport = true
 
 [theme]
 base = "light"
