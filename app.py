@@ -5,6 +5,7 @@ from starlette.formparsers import MultiPartParser
 
 from analysis_ui import analysis_panel, overview, statistics_panel
 from issues_ui import issues_panel
+from chart_ui import measurement_panel
 from intake_ui import parse_source, select_source
 from workspace_ui import navigation, show_state
 from recommendation_ui import recommendation_panel
@@ -60,9 +61,9 @@ def workspace(state: Session) -> None:
             issues_panel(result, visible=issues.open, revision=state.revision)
         with stats:
             statistics_panel(result, visible=stats.open)
-        with charts:
-            st.header("Visualizations")
-            st.markdown("Measurement charts are pending integration.")
+        if charts.open:
+            with charts:
+                measurement_panel(result, state.revision)
         with notes:
             recommendation_panel(state)
     with reports:

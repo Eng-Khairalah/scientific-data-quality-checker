@@ -2,7 +2,8 @@
 
 import streamlit as st
 
-from sdqc.models import OutlierCriterionResult
+from sdqc.models import AnalysisResult, OutlierCriterionResult
+from sdqc.visualization import WINDOW, measurement_plot
 
 
 def criterion_range(criterion: OutlierCriterionResult) -> str:
@@ -36,3 +37,63 @@ def criterion_details(c: OutlierCriterionResult) -> None:
         st.text(f"Source or note · {c.note}")
     if not c.available:
         st.warning(c.reason)
+
+
+def measurement_panel(result: AnalysisResult, revision: int) -> None:
+    st.header("Visualizations")
+    if not result.metrics.measurements:
+        st.info("No measurement selected. Approve numeric measurements in Settings and run analysis.")
+        return
+    key = f"chart-{revision}-"
+    axis = result.config.axis
+    with st.grid(2, min_column_width=230):
+        name = st.selectbox("Measurement", result.metrics.measurements, key=key + "column")
+        mode = st.segmented_control(
+            "Horizontal axis", ["Logical record", "Approved axis"], required=True,
+            default="Logical record", disabled=axis is None, key=key + "axis",
+        )
+    if axis is None:
+        st.caption("Choose a numeric or time axis in Settings to enable the second option.")
+    else:
+        st.text(f"Approved axis · {axis}")
+    total = len(result.rows)
+    first, last = 1, min(WINDOW, total)
+    with st.expander("Record range", expanded=total > WINDOW):
+        st.caption(f"Inspect any consecutive range up to {WINDOW} records in source order.")
+        with st.grid(2, min_column_width=180):
+            first = st.number_input("First record", 1, total, key=key + "first")
+            length = st.number_input("Window size", 1, last, last, key=key + "length")
+        last = min(total, first + length - 1)
+    column = result.dataset.headers.index(name)
+    series = result.columns[column].series
+    st.text(f"Observed measurement · {name}")
+    try:
+        plot = measurement_plot(result, name, approved_axis=mode == "Approved axis",
+                                first=first, last=last)
+    except Exception:
+        st.error("Cannot prepare this chart. Review the values below or select a different range.")
+    else:
+        st.markdown(f"**Records {first:,}–{last:,} of {total:,}** · {plot.gaps:,} gaps · "
+                    f"{plot.flagged:,} of {series.criterion.coverage.flagged:,} suspicious readings shown")
+        if plot.notice:
+            st.info(plot.notice)
+        if plot.figure is not None:
+            display_figure(lambda: plot.figure, f"Observed measurements by {plot.axis}. "
+                           f"{plot.flagged} suspicious readings and {plot.gaps} gaps in this range.")
+            st.caption("Circles are evaluated and unflagged. Diamonds are suspicious. "
+                       "Open squares are unevaluated. Gaps represent missing or invalid readings. "
+                       "Dashed lines mark available inclusive limits.")
+    criterion_details(series.criterion)
+    with st.expander("Inspect chart data", expanded=not series.criterion.coverage.finite):
+        axis_index = result.dataset.headers.index(axis) if axis is not None else None
+        data = []
+        for i in range(first - 1, last):
+            source = result.dataset.rows[i]
+            state = series.states[i]
+            status = state.value if state else next(
+                issue.category.value for issue in result.rows[i].issues if issue.column == name
+            )
+            data.append({"Record": i + 1,
+                         "Approved position": source[axis_index] if axis_index is not None else "N/A",
+                         "Raw reading": source[column], "Evaluation": status})
+        st.dataframe(data, hide_index=True, width="stretch")
