@@ -1,11 +1,13 @@
 """Read-only recommendations for a specific completed analysis."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from enum import StrEnum
 from hashlib import sha256
 import json
 
 from .models import ENGINE_VERSION, AnalysisResult, InputError, QualityIssue, Status
+from .validator import NumberKind, number
 
 RECOMMENDATION_VERSION = "0.4.0"
 
@@ -129,3 +131,35 @@ class RecommendationResult:
     @property
     def analysis(self) -> AnalysisResult:
         return self.config.analysis
+
+
+def _formatting_notes(config: RecommendationConfig) -> Iterator[Recommendation]:
+    """Only trim outer whitespace on approved, already converted measurements."""
+    if not config.formatting:
+        return
+    analysis = config.analysis
+    measured = [
+        (i, column, analysis.config.columns[i].options)
+        for i, column in enumerate(analysis.columns) if column.series is not None
+    ]
+    if not measured:
+        return
+    for i, row in enumerate(analysis.dataset.rows):
+        for index, column, options in measured:
+            value = column.series.values[i]
+            if value is None:
+                continue
+            raw = row[index]
+            trimmed = raw.strip()
+            if trimmed == raw or options.missing(trimmed):
+                continue
+            # Never reserialize a float. Keep all digits, exponents, signs and punctuation.
+            if number(trimmed, options.decimal) != (NumberKind.FINITE, value):
+                continue
+            yield Recommendation(
+                config, i + 1, column.name, raw, None, RecommendationKind.FORMAT,
+                RecommendationMethod.TRIM, trimmed,
+                "Remove surrounding whitespace while retaining the original numeric token.",
+                "Presentation only. Any outlier flag still applies.",
+                f"Same finite value verified with decimal separator '{options.decimal}'.",
+            )
