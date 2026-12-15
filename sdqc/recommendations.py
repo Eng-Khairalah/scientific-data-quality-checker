@@ -3,11 +3,16 @@
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from enum import StrEnum
+from fractions import Fraction
+from math import isfinite
 from hashlib import sha256
 import json
 
-from .models import ENGINE_VERSION, AnalysisResult, InputError, QualityIssue, Status
-from .validator import NumberKind, number
+from .models import (
+    ENGINE_VERSION, AnalysisResult, Evaluation, InputError, MeasurementSeries,
+    QualityIssue, Status,
+)
+from .validator import NumberKind, ReadingOptions, number
 
 RECOMMENDATION_VERSION = "0.4.0"
 
@@ -163,3 +168,56 @@ def _formatting_notes(config: RecommendationConfig) -> Iterator[Recommendation]:
                 "Presentation only. Any outlier flag still applies.",
                 f"Same finite value verified with decimal separator '{options.decimal}'.",
             )
+
+
+@dataclass(frozen=True, slots=True)
+class _Estimate:
+    value: float | None
+    evidence: MedianEvidence | InterpolationEvidence | str
+    reason: str = ""
+
+
+def estimate_text(value: float, decimal: str) -> str:
+    """Round-trip spelling for an estimate, respecting the chosen decimal separator."""
+    return repr(value).replace(".", decimal)
+
+
+def _candidate(
+    exact: Fraction, series: MeasurementSeries, options: ReadingOptions,
+) -> tuple[float | None, str]:
+    criterion = series.criterion
+    if not criterion.available or criterion.lower is None or criterion.upper is None:
+        return None, "No available criterion to check this estimate."
+    if not criterion.lower <= exact <= criterion.upper:
+        return None, "The calculated estimate is outside the applied criterion."
+    try:
+        value = float(exact)
+    except OverflowError:
+        return None, "The calculated estimate exceeds the numeric range."
+    if not isfinite(value) or (exact and not value):
+        return None, "The calculated estimate cannot be represented reliably."
+    if not criterion.lower <= value <= criterion.upper:
+        return None, "The represented estimate fails the applied criterion."
+    token = estimate_text(value, options.decimal)
+    if options.missing(token) or number(token, options.decimal) != (NumberKind.FINITE, value):
+        return None, "The estimate conflicts with the approved numeric or missing-value settings."
+    return value, ""
+
+
+def _median(series: MeasurementSeries, options: ReadingOptions) -> _Estimate:
+    """Prepare one reusable result for all eligible targets in this column."""
+    donors = [
+        x for x, state in zip(series.values, series.states, strict=True)
+        if state is Evaluation.UNFLAGGED and x is not None and isfinite(x)
+    ]
+    n = len(donors)
+    if n < 5:
+        return _Estimate(None, MedianEvidence(n, None),
+                         f"Median requires at least five eligible readings. Found {n}.")
+    donors.sort()
+    middle = n // 2
+    exact = Fraction(donors[middle])
+    if n % 2 == 0:
+        exact = (Fraction(donors[middle - 1]) + exact) / 2
+    value, reason = _candidate(exact, series, options)
+    return _Estimate(value, MedianEvidence(n, value), reason)
