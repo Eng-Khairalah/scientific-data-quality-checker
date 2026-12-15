@@ -14,7 +14,11 @@ def _number(value: float | None) -> str:
     return "N/A" if value is None else str(value)
 
 
-def _measurements(result: AnalysisResult) -> None:
+def statistics_panel(result: AnalysisResult) -> None:
+    st.header("Statistical Analysis")
+    if not result.metrics.measurements:
+        st.markdown("Select numeric measurements in Settings to compare the two groups.")
+        return
     groups, criteria = [], []
     for column in result.columns:
         if column.series is None:
@@ -45,9 +49,9 @@ def _measurements(result: AnalysisResult) -> None:
     st.dataframe(criteria, hide_index=True, width="stretch")
 
 
-def _results(result: AnalysisResult) -> None:
+def overview(result: AnalysisResult) -> None:
     m = result.metrics
-    st.subheader("Quality results")
+    st.header("Overview")
     st.caption(f"Engine {result.engine_version} · {m.total_rows:,} records · "
                f"{m.total_columns} columns · {len(m.measurements)} measurements")
     a, b, c = st.columns(3)
@@ -65,13 +69,16 @@ def _results(result: AnalysisResult) -> None:
     for note in result.limitations:
         st.text(note)
 
-    if m.measurements:
-        _measurements(result)
     with st.expander("Cell counts by column"):
         st.dataframe([
             {"Column": col.name, "Missing": col.missing, "Invalid": col.invalid,
              "Suspicious": col.suspicious} for col in result.columns
         ], hide_index=True, width="stretch")
+
+
+def issues_panel(result: AnalysisResult) -> None:
+    st.header("Quality Issues")
+    m = result.metrics
     st.markdown("**Review individual records**")
     st.caption(f"First {min(PREVIEW, m.total_rows)} of {m.total_rows} records in source order.")
     st.dataframe([
@@ -93,13 +100,17 @@ def analysis_panel(state: Session) -> None:
     # A completed run increments revision. Keep the next click bound to the
     # same widget while the file generation and effective settings are stable.
     key = f"run-{state.generation}-{state.config.fingerprint}"
-    if st.button("Run Analysis", type="primary", key=key):
+    if st.button("Run Analysis", type="primary", key=key, on_click=_open_overview):
         with st.spinner("Checking all records…"):
             state.run_analysis()
     result = state.current_analysis
     if result is not None:
-        _results(result)
+        st.success("Analysis complete. Open Overview to review the current results.")
     elif state.stale:
         st.warning("Previous results cleared. Run analysis again for these settings.")
     else:
         st.caption("Run analysis to check all records with the current settings.")
+
+
+def _open_overview() -> None:
+    st.session_state.workspace = st.session_state.section = "Overview"
