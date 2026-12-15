@@ -10,7 +10,7 @@ from sdqc.validator import ReadingOptions
 
 
 def _interpretation(state: Session, data: Dataset, key: str):
-    st.subheader("Column profile")
+    st.caption("Review the inferred types and confirm the columns used by your experiment.")
     with st.expander("Decimals and missing values"):
         left, right = st.columns(2)
         decimal = left.selectbox("Decimal separator", [".", ","], key=key + "decimal")
@@ -42,7 +42,7 @@ def _interpretation(state: Session, data: Dataset, key: str):
         raise
 
 
-def _show_profiles(profiles: tuple[ColumnProfile, ...]) -> None:
+def _show_profiles(profiles: tuple[ColumnProfile, ...], approved: dict[str, ColumnType]) -> None:
     st.caption(
         "Suggestions use all records. Numeric conversion is the finite share of "
         "non-missing cells. The 80% threshold is a starting point for review."
@@ -52,6 +52,7 @@ def _show_profiles(profiles: tuple[ColumnProfile, ...]) -> None:
             {
                 "Column": p.name,
                 "Suggested type": p.suggested.value,
+                "Approved type": approved[p.name].value,
                 "Review": "Check" if p.review else "—",
                 "Conversion": "N/A" if p.ratio is None else f"{p.ratio:.2%}",
                 "Finite": p.finite,
@@ -94,8 +95,10 @@ def _rules(data: Dataset, measurements: list[str], decimal: str, key: str):
 def review_settings(state: Session, data: Dataset) -> None:
     key = f"settings-{state.generation}-{state.structure_version}-"
     profiles = _interpretation(state, data, key)
-    _show_profiles(profiles)
+    profile_view = st.container()
     st.subheader("Researcher settings")
+    st.caption("Changing a rule or column role clears prior results. "
+               "Override a mixed measurement to Numeric before selecting it.")
     selected = st.multiselect("Override column types", data.headers, key=key + "overrides")
     approved = {p.name: p.suggested for p in profiles}
     for name in selected:
@@ -107,6 +110,8 @@ def review_settings(state: Session, data: Dataset) -> None:
         )
         approved[name] = ColumnType(kind)
 
+    with profile_view:
+        _show_profiles(profiles, approved)
     numeric = [name for name, kind in approved.items() if kind == ColumnType.NUMERIC]
     axes = [name for name, kind in approved.items() if kind in (ColumnType.NUMERIC, ColumnType.TIME)]
     left, right = st.columns(2)
@@ -124,12 +129,12 @@ def review_settings(state: Session, data: Dataset) -> None:
     )
     if not numeric:
         st.info("No numeric columns approved. Review suggested types or use the missing counts.")
-    elif not measurements:
-        st.caption("Select numeric measurements to configure their outlier methods.")
+    if not measurements:
+        st.caption("No measurements selected. Analysis will check missing values only.")
     rules = _rules(data, measurements, profiles[0].options.decimal, key)
     state.configure(
         types=approved, measurements=measurements, axis=axis, required=required, rules=rules,
     )
-    st.success("Settings checked for this file.")
+    st.badge("Ready for analysis", color="green")
     if any(rule.mode == Mode.AUTO for rule in rules.values()):
         st.caption("Automatic IQR needs at least 8 finite readings and positive IQR.")

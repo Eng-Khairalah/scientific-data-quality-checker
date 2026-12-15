@@ -89,30 +89,46 @@ def select_source(state: Session) -> bool:
 
 
 def parse_source(state: Session) -> Dataset:
-    st.caption(f"{state.source.size:,} bytes · SHA-256 {state.source.fingerprint}")
     delimiters = {"Auto": None, "Comma": ",", "Semicolon": ";", "Tab": "\t"}
     encodings = {"Auto": None, "UTF-8": "utf-8", "UTF-8 with BOM": "utf-8-sig"}
-    left, right = st.columns(2)
+    with st.expander("Parsing options & file fingerprint"):
+        st.caption(f"SHA-256 · {state.source.fingerprint}")
+        st.write("Auto checks UTF-8 with or without BOM and comma, semicolon or tab separators.")
+        left, right = st.columns(2)
     delimiter = left.selectbox("Delimiter", list(delimiters), key=f"d-{state.generation}")
     encoding = right.selectbox("Encoding", list(encodings), key=f"e-{state.generation}")
     data = state.parse(delimiters[delimiter], encodings[encoding])
     actual = next(label for label, sep in delimiters.items() if sep == data.delimiter)
     rows, cols = data.shape
     st.subheader("Original data")
-    st.caption(f"{rows:,} records · {cols} columns · {actual} · {data.encoding}")
+    st.caption(f"{rows:,} records · {cols} columns · {state.source.size:,} bytes · {actual} · {data.encoding}")
     if not rows:
         st.warning("Header only. No observations to profile. Choose a CSV with data records.")
         st.text(" | ".join(data.headers))
         return data
 
-    preview = data.preview()
+    pages = (rows + 9) // 10
+    key = f"preview-{state.generation}-{state.structure_version}"
+    page = st.pagination(pages, key=key, max_visible_pages=5) if pages > 1 else 1
+    start = (page - 1) * 10
+    preview = data.rows[start:start + 10]
     label = "Record"
     while label in data.headers:
         label += " #"
     table = pd.DataFrame(
         preview, columns=data.headers, dtype=object,
-        index=pd.RangeIndex(1, len(preview) + 1, name=label),
+        index=pd.RangeIndex(start + 1, start + len(preview) + 1, name=label),
     )
     st.dataframe(table, hide_index=False, width="stretch")
-    st.caption(f"First {len(preview)} logical records. Values are displayed as text.")
+    st.caption(f"Records {start + 1:,}–{start + len(preview):,} of {rows:,} · "
+               "Original text in file order. A multiline cell belongs to one logical record.")
+    inspector = st.expander("Read raw values and whitespace", key=key + "-inspect", on_change="rerun")
+    if inspector.open:
+        with inspector:
+            st.markdown("Quoted strings show spaces and escaped line breaks.")
+            for i, row in enumerate(preview, start + 1):
+                st.text(f"Record {i}  ·  " + "  |  ".join(
+                    f"{name!r} = {value!r}" for name, value in zip(data.headers, row)
+                ))
+    st.markdown("**Next** · Open Settings to confirm column types and choose measurements.")
     return data
