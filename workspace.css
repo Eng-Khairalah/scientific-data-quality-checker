@@ -60,9 +60,9 @@
         display: none;
     }
 }
-.st-key-section [aria-checked="true"], .st-key-workspace [aria-selected="true"],
+.st-key-section button[aria-checked="true"], .st-key-workspace [role="tab"][aria-selected="true"],
 .st-key-workspace button[aria-checked="true"] {
-    color: inherit;
+    color: inherit !important;
     font-weight: 650;
 }
 .st-key-section [aria-checked="true"] {
@@ -72,9 +72,10 @@
     outline: 2px solid currentColor;
     outline-offset: -3px;
 }
-.st-key-workspace .stCaptionContainer {
+.st-key-workspace [data-testid="stCaptionContainer"],
+.stSidebar [data-testid="stCaptionContainer"] {
     color: inherit;
-    opacity: .83;
+    opacity: .85;
 }
 .st-key-workspace .stText, .stSidebar .stText {
     overflow-wrap: anywhere;
