@@ -7,6 +7,7 @@ import re
 
 from .models import Dataset, InputError, QualityIssue, Status
 
+_NONFINITE = re.compile(r"[+-]?(?:inf(?:inity)?|nan)", re.IGNORECASE)
 DEFAULT_MARKERS = frozenset({"NaN", "NULL", "—"})
 _DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 _ZERO = re.compile(r"[+-]?(?:0+(?:[.,]0*)?|[.,]0+)(?:[eE][+-]?[0-9]+)?")
@@ -44,18 +45,24 @@ class NumberKind(StrEnum):
     TEXT = "text"
 
 
+# Every unsigned ASCII integer below 10**308 fits the finite binary64 range.
+SAFE_INTEGER_DIGITS = 308
+
+
 def number(raw: str, decimal: str = ".") -> tuple[NumberKind, float | None]:
     """Interpret a non-missing token without guessing grouping or units."""
     if decimal not in (".", ","):
         raise InputError("Choose a decimal point or decimal comma.")
     token = raw.strip()
-    if re.fullmatch(r"[+-]?(?:inf(?:inity)?|nan)", token, re.IGNORECASE):
-        return NumberKind.NONFINITE, None
+    if len(token) <= SAFE_INTEGER_DIGITS and token.isascii() and token.isdigit():
+        return NumberKind.FINITE, float(token)
     if decimal == ",":
         if "." in token and any(c.isdigit() for c in token):
             return NumberKind.AMBIGUOUS, None
         token = token.replace(",", ".")
     if not _DECIMAL.fullmatch(token):
+        if _NONFINITE.fullmatch(token):
+            return NumberKind.NONFINITE, None
         if re.search(r"\d", token) and re.search(r"[,._'\s]", token):
             return NumberKind.AMBIGUOUS, None
         return NumberKind.TEXT, None

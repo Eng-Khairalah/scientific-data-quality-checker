@@ -81,9 +81,10 @@ def evaluate(values: tuple[float | None, ...], rule: Rule) -> MeasurementSeries:
 
     if criterion.available:
         low, high = criterion.lower, criterion.upper
+        inside, outside = Evaluation.UNFLAGGED, Evaluation.FLAGGED
         states = tuple(
             None if x is None else
-            Evaluation.UNFLAGGED if low <= x <= high else Evaluation.FLAGGED
+            inside if low <= x <= high else outside
             for x in values
         )
         criterion = replace(criterion, coverage=Coverage(n, n, states.count(Evaluation.FLAGGED)))

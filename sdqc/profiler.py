@@ -7,7 +7,7 @@ import re
 from typing import Mapping
 
 from .models import Dataset, InputError
-from .validator import NumberKind, ReadingOptions, number
+from .validator import SAFE_INTEGER_DIGITS, NumberKind, ReadingOptions, number
 
 
 class ColumnType(StrEnum):
@@ -63,19 +63,28 @@ def _profile(data: Dataset, index: int, opts: ReadingOptions) -> ColumnProfile:
             missing += 1
             continue
         token = raw.strip()
-        if _temporal(token):
+        # An unsigned ASCII integer cannot match the date or clock grammar.
+        # Count provably finite tokens without converting them before analysis.
+        integer = token.isascii() and token.isdigit()
+        if integer:
+            integers += 1
+            padded += len(token) > 1 and token.startswith("0")
+            width = len(token)
+            if min_width is None or width < min_width:
+                min_width = width
+            if width > max_width:
+                max_width = width
+            if width <= SAFE_INTEGER_DIGITS:
+                finite += 1
+                continue
+        if not integer and _temporal(token):
             temporal += 1
             continue
         kind, _ = number(token, opts.decimal)
         finite += kind == NumberKind.FINITE
         nonfinite += kind == NumberKind.NONFINITE
         ambiguous += kind == NumberKind.AMBIGUOUS
-        if token.isascii() and token.isdigit():
-            integers += 1
-            padded += len(token) > 1 and token.startswith("0")
-            min_width = min(min_width or len(token), len(token))
-            max_width = max(max_width, len(token))
-        elif kind == NumberKind.TEXT and re.fullmatch(r"[A-Za-z]+[-_]?[0-9]+", token):
+        if kind == NumberKind.TEXT and re.fullmatch(r"[A-Za-z]+[-_]?[0-9]+", token):
             codes += 1
 
     total = len(data.rows)

@@ -16,8 +16,10 @@ def _summary(values: Iterable[float]) -> NumericSummary:
         num, den = value.as_integer_ratio()
         totals[den] = totals.get(den, 0) + num
         count += 1
-        low = min(low, value)
-        high = max(high, value)
+        if value < low:
+            low = value
+        if value > high:
+            high = value
     if not count:
         return NumericSummary(0, None, None, None)
     total = sum(Fraction(num, den) for den, num in totals.items())
