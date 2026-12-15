@@ -124,3 +124,41 @@ def measurement_plot(
         font_size=14, showlegend=True, dragmode="zoom",
     )
     return MeasurementPlot(fig, first, last, flags, gaps, title, notice)
+
+
+def row_distribution(result: AnalysisResult) -> go.Figure:
+    """Four mutually exclusive primary statuses, including zero counts."""
+    m = result.metrics
+    chart = go.Figure(go.Pie(
+        values=[m.valid_rows, m.missing_rows, m.invalid_rows, m.review_rows],
+        labels=["Valid", "Missing", "Invalid", "Needs review"], sort=False, hole=.72,
+        direction="clockwise", marker_colors=[VALID, MISSING, INVALID, REVIEW],
+        textinfo="none", hovertemplate="%{label} · %{value} records<extra></extra>",
+    ))
+    chart.add_annotation(x=.5, y=.5, text=f"<b>{m.total_rows:,}</b><br>records",
+                         showarrow=False, font_size=17)
+    chart.update_layout(showlegend=False, height=210, margin=dict(t=6, b=6, l=6, r=6))
+    return chart
+
+
+def column_issues(result: AnalysisResult, start: int = 0) -> go.Figure:
+    """Use stable column numbers on narrow axes. The adjacent table lists names."""
+    if not 0 <= start < len(result.columns):
+        raise InputError("Choose a column range in the current file.")
+    columns = result.columns[start:start + 8]
+    chart = go.Figure()
+    for label, color, pattern in (("Missing", MISSING, "/"), ("Invalid", INVALID, "x"),
+                                  ("Suspicious", REVIEW, ".")):
+        chart.add_bar(
+            x=[getattr(c, label.lower()) for c in columns],
+            y=[f"C{n}" for n in range(start + 1, start + 1 + len(columns))],
+            orientation="h", name=label, marker_color=color, marker_pattern_shape=pattern,
+            hovertemplate="%{y} · " + label + " %{x}<extra></extra>",
+        )
+    chart.update_layout(
+        height=230, margin=dict(t=4, b=8, l=4, r=16), barmode="stack", showlegend=False,
+        yaxis=dict(autorange="reversed", type="category", automargin=True),
+        xaxis=dict(title="Cells", rangemode="tozero", minallowed=0, tickformat=",d",
+                   dtick=1 if max(c.missing + c.invalid + c.suspicious for c in columns) < 6 else None),
+    )
+    return chart

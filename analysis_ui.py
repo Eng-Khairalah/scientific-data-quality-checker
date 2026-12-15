@@ -6,6 +6,8 @@ import streamlit as st
 
 from sdqc.models import AnalysisResult
 from sdqc.session import Session
+from sdqc.visualization import column_issues, row_distribution
+from chart_ui import criterion_range, display_figure
 
 PREVIEW = 10
 
@@ -49,31 +51,62 @@ def statistics_panel(result: AnalysisResult) -> None:
     st.dataframe(criteria, hide_index=True, width="stretch")
 
 
-def overview(result: AnalysisResult) -> None:
+def overview(result: AnalysisResult, *, visible: bool) -> None:
     m = result.metrics
     st.header("Overview")
-    st.caption(f"Engine {result.engine_version} · {m.total_rows:,} records · "
-               f"{m.total_columns} columns · {len(m.measurements)} measurements")
-    a, b, c = st.columns(3)
-    a.metric("Valid rows", m.valid_rows)
-    b.metric("Affected rows", m.affected_rows)
-    c.metric("Cell issues", m.total_issues)
-    st.write(f"Primary row status · VALID {m.valid_rows} · INVALID {m.invalid_rows} · "
-             f"MISSING {m.missing_rows} · NEEDS_REVIEW {m.review_rows}")
-    st.write(f"Cells · Missing {m.missing_cells} · Invalid {m.invalid_cells} · "
-             f"Suspicious {m.suspicious_cells}")
-    if m.measurements:
-        cov = m.coverage
-        st.write(f"Outlier checks · {cov.evaluated} of {cov.finite} finite readings evaluated "
-                 f"· {cov.unevaluated} unevaluated")
-    for note in result.limitations:
-        st.text(note)
-
+    st.markdown(f"**{m.total_rows:,}** logical records  ·  **{m.total_columns}** columns  ·  "
+                f"**{len(m.measurements)}** selected for measurement  ·  Engine {result.engine_version}")
+    with st.grid(3, min_column_width=170, key="totals"):
+        st.metric("Valid rows", m.valid_rows, border=True)
+        st.metric("Affected rows", m.affected_rows, border=True)
+        st.metric("Cell issues", m.total_issues, border=True)
+    st.caption("Each row has one primary status. A single affected row can have several cell issues.")
+    if visible:
+        with st.grid(2, min_column_width=320, key="distributions"):
+            with st.container(border=True):
+                st.subheader("Primary row status")
+                display_figure(lambda: row_distribution(result), "Primary statuses of all records")
+                st.markdown(f":green[●] Valid **{m.valid_rows:,}**  ·  "
+                            f":orange[▲] Missing **{m.missing_rows:,}**  ·  "
+                            f":red[×] Invalid **{m.invalid_rows:,}**  ·  "
+                            f":violet[◆] Needs review **{m.review_rows:,}**")
+            with st.container(border=True):
+                st.subheader("Issues by column")
+                if m.total_issues:
+                    start = 0
+                    if m.total_columns > 8:
+                        page = st.pagination((m.total_columns + 7) // 8, max_visible_pages=5,
+                                             key=f"columns-{st.session_state.session.revision}")
+                        start = (page - 1) * 8
+                    display_figure(lambda: column_issues(result, start),
+                                   "Cell issues by original column number")
+                else:
+                    st.success("No issues detected under these settings.")
+                st.markdown(f":orange[╱] Missing **{m.missing_cells:,}**  ·  "
+                            f":red[×] Invalid **{m.invalid_cells:,}**  ·  "
+                            f":violet[•] Suspicious **{m.suspicious_cells:,}**")
+                st.caption("Totals for all columns. C1 is the first column in the file.")
     with st.expander("Cell counts by column"):
         st.dataframe([
-            {"Column": col.name, "Missing": col.missing, "Invalid": col.invalid,
-             "Suspicious": col.suspicious} for col in result.columns
+            {"Index": f"C{i}", "Column": col.name, "Missing": col.missing,
+             "Invalid": col.invalid, "Suspicious": col.suspicious}
+            for i, col in enumerate(result.columns, 1)
         ], hide_index=True, width="stretch")
+    cov = m.coverage
+    st.subheader("Evaluation coverage")
+    st.markdown(f"**{cov.evaluated:,}** of **{cov.finite:,}** finite readings evaluated  ·  "
+                f"**{cov.unevaluated:,}** unevaluated")
+    if cov.fraction is not None:
+        st.progress(cov.fraction)
+    if m.measurements:
+        st.dataframe([{
+            "Measurement": c.name, "Criterion": c.series.criterion.method.value,
+            "Inclusive range": criterion_range(c.series.criterion),
+            "Evaluated": c.series.criterion.coverage.evaluated,
+            "Unevaluated": c.series.criterion.coverage.unevaluated,
+        } for c in result.columns if c.series], hide_index=True, width="stretch")
+    for note in result.limitations:
+        st.text(note)
 
 
 def issues_panel(result: AnalysisResult) -> None:

@@ -54,7 +54,7 @@ def workspace(state: Session) -> None:
             section.markdown(message)
     else:
         with summary:
-            overview(result)
+            overview(result, visible=summary.open)
         with issues:
             issues_panel(result)
         with stats:
