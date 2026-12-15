@@ -1,13 +1,13 @@
 """Immutable, dataset-bound researcher choices. No outlier calculations."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from hashlib import sha256
 import json
 import sys
 from typing import Iterable, Mapping
 
-from .models import Dataset, InputError
+from .models import DELIMITERS, MAX_COLUMNS, MAX_RECORDS, Dataset, InputError
 from .profiler import ColumnProfile, ColumnType
 from .validator import NumberKind, ReadingOptions, number
 
@@ -68,6 +68,54 @@ class AnalysisConfig:
     columns: tuple[ColumnSetting, ...]
     required: tuple[str, ...]
     axis: str | None
+
+    def validate_for(self, data: Dataset, profiles: tuple[ColumnProfile, ...] = ()) -> None:
+        """Guard the analysis boundary, including callers bypassing build_config."""
+        if not data.rows:
+            raise InputError("No observations. Choose a CSV with data records.")
+        if (not isinstance(data.rows, tuple) or not isinstance(data.headers, tuple)
+                or not 1 <= len(data.headers) <= MAX_COLUMNS or len(data.rows) > MAX_RECORDS
+                or data.delimiter not in DELIMITERS or data.encoding not in ("utf-8", "utf-8-sig")
+                or any(not isinstance(h, str) or not h.strip() for h in data.headers)
+                or len(set(data.headers)) != len(data.headers)
+                or any(not isinstance(r, tuple) or len(r) != len(data.headers) for r in data.rows)
+                or sha256(data.source.raw).hexdigest() != data.fingerprint):
+            raise InputError("Invalid dataset structure or identity. Reload the CSV.")
+        if (self.source_fingerprint != data.fingerprint or self.encoding != data.encoding
+                or self.delimiter != data.delimiter or not isinstance(self.columns, tuple)
+                or not all(isinstance(c, ColumnSetting) for c in self.columns)
+                or tuple(c.name for c in self.columns) != data.headers):
+            raise InputError("Settings do not match this dataset. Review the current file.")
+        if (not isinstance(self.required, tuple)
+                or any(name not in data.headers for name in self.required)
+                or self.required != tuple(sorted(set(self.required)))):
+            raise InputError("Review the required columns for this dataset.")
+        if self.axis is not None and not any(
+            c.name == self.axis and c.kind in (ColumnType.NUMERIC, ColumnType.TIME)
+            for c in self.columns
+        ):
+            raise InputError("Select a numeric or date/time axis from this dataset.")
+        for c in self.columns:
+            if not isinstance(c.kind, ColumnType) or not isinstance(c.options, ReadingOptions):
+                raise InputError("Review column types and interpretation settings.")
+            if (not isinstance(c.options.markers, frozenset)
+                    or not all(isinstance(m, str) for m in c.options.markers)
+                    or replace(c.options) != c.options
+                    or c.options.decimal != self.columns[0].options.decimal):
+                raise InputError("Review markers and use one decimal separator.")
+            if c.rule is not None:
+                if c.kind != ColumnType.NUMERIC or not isinstance(c.rule, Rule):
+                    raise InputError("Choose one rule per approved numeric measurement.")
+                replace(c.rule)  # Repeat constructor validation before any calculations.
+        if not isinstance(profiles, tuple) or (profiles and (
+            len(profiles) != len(self.columns) or any(
+                not isinstance(p, ColumnProfile) or p.name != c.name or p.options != c.options
+                or p.total != len(data.rows) or p.source_fingerprint != data.fingerprint
+                or p.delimiter != data.delimiter
+                for p, c in zip(profiles, self.columns)
+            )
+        )):
+            raise InputError("Refresh the column profiles for these settings.")
 
     @property
     def measurements(self) -> tuple[str, ...]:
