@@ -1,5 +1,9 @@
 # SDQC technical decisions
 
+## M4 compatibility correction · D17 · 15 December 2026
+
+The owner approved M3 with a clarification to D15 and Q2. Analysis version `0.3.1` accepts exact negative numeric sentinels in explicitly named column overrides. Retain ordinary negatives by default and reject numeric zero markers everywhere. The file default still rejects finite negative markers. An override replaces the file list for its column. Match after trimming with exact case and spelling, so `-9999` does not match `-9999.0`. Keep the original text. Profile and measurement validation use the same options. The earlier M3 test rejecting file-wide negative markers still applies. Its historical evidence and D15 remain below.
+
 ## M3 implementation decisions · 15 December 2026
 
 M2 approved. Q1–Q6 and D10–D13 remain in force. Historical sections describe their original milestones.

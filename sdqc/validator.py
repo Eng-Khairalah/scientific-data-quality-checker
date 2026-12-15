@@ -19,6 +19,7 @@ class ReadingOptions:
 
     decimal: str = "."
     markers: frozenset[str] = DEFAULT_MARKERS
+    column: str | None = None
 
     def __post_init__(self) -> None:
         if self.decimal not in (".", ","):
@@ -28,9 +29,12 @@ class ReadingOptions:
         tokens = frozenset(m.strip() for m in self.markers if m.strip())
         if any(_ZERO.fullmatch(m) for m in tokens):
             raise InputError("Zero is a reading. Remove zero from the missing markers.")
-        if any(m.startswith("-") and number(m, self.decimal)[0] == NumberKind.FINITE
-               for m in tokens):
-            raise InputError("Remove negative readings from the missing markers.")
+        if self.column is not None:
+            if not isinstance(self.column, str) or not self.column.strip():
+                raise InputError("Select a column for the missing markers.")
+        elif any(m.startswith("-") and number(m, self.decimal)[0] == NumberKind.FINITE
+                 for m in tokens):
+            raise InputError("Set negative missing markers on specific columns only.")
         object.__setattr__(self, "markers", tokens)
 
     def missing(self, raw: str) -> bool:
@@ -86,6 +90,8 @@ def validate_column(
 ) -> tuple[tuple[float | None, ...], tuple[QualityIssue, ...]]:
     """Check every role for missingness. Convert selected measurements once."""
     name = data.headers[index]
+    if options.column is not None and options.column != name:
+        raise InputError("Use the missing markers assigned to this column.")
     issues = []
     values = []
     for record, row in enumerate(data.rows, 1):

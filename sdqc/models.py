@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from .config import AnalysisConfig, Mode
     from .profiler import ColumnProfile
 
-ENGINE_VERSION = "0.3.0"
+ENGINE_VERSION = "0.3.1"
 MAX_BYTES = 20_000_000
 MAX_RECORDS = 100_000
 MAX_COLUMNS = 100

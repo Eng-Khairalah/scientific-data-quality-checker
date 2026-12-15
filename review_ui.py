@@ -18,7 +18,8 @@ def _interpretation(state: Session, data: Dataset, key: str):
             "Missing markers · one per line", "NaN\nNULL\n—", key=key + "markers",
         )
         st.caption(
-            "Exact case after trimming. Blanks are missing. Zero and negative readings cannot be markers. "
+            "Exact case after trimming. Blanks are missing. Zero is protected. "
+            "Set negative sentinels only on specific columns. "
             "NA stays literal unless listed. Thousands separators are unsupported."
         )
         custom = st.multiselect(

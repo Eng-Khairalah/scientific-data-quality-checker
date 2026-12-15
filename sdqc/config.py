@@ -98,6 +98,8 @@ class AnalysisConfig:
         for c in self.columns:
             if not isinstance(c.kind, ColumnType) or not isinstance(c.options, ReadingOptions):
                 raise InputError("Review column types and interpretation settings.")
+            if c.options.column is not None and c.options.column != c.name:
+                raise InputError("Check the column assignment of the missing markers.")
             if (not isinstance(c.options.markers, frozenset)
                     or not all(isinstance(m, str) for m in c.options.markers)
                     or replace(c.options) != c.options

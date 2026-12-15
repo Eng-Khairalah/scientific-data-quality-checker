@@ -143,13 +143,15 @@ def profile_dataset(
     column_markers: Mapping[str, frozenset[str]] | None = None,
 ) -> tuple[ColumnProfile, ...]:
     """Apply column-specific markers in place of the file defaults."""
+    if options.column is not None:
+        raise InputError("Supply column-specific markers as overrides, not file defaults.")
     overrides = column_markers or {}
     if set(overrides).difference(data.headers):
         raise InputError("Missing markers refer to an unknown column. Review settings.")
     return tuple(
         _profile(
             data, i,
-            ReadingOptions(options.decimal, overrides[name]) if name in overrides else options,
+            ReadingOptions(options.decimal, overrides[name], column=name) if name in overrides else options,
         )
         for i, name in enumerate(data.headers)
     )
