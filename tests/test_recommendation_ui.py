@@ -53,6 +53,7 @@ def test_default_then_median_filter_and_disable_preserve_analysis():
     assert notes_table(app)["Suggested value"].tolist() == ["5.5"]
     assert "8 eligible" in notes_table(app).iloc[0]["Evidence"]
     assert app.code[-1].value == "5.5"
+    assert any(c.value == "One matching recommendation." for c in app.caption)
     app.selectbox[-2].select("Source review").run()
     assert any("match" in i.value for i in app.info)
     assert state.current_recommendations is notes
@@ -104,3 +105,20 @@ def test_failed_recommendation_does_not_expose_private_details_or_discard_analys
     assert app.error and not app.exception and "private" not in app.error[0].value
     assert app.session_state.session.current_analysis is a
     assert not app.session_state.session.current_recommendations
+
+
+def test_column_sentinel_review_and_removal_preserve_raw_spelling():
+    app = start(b"x,y\n1, -9999 \n2,-15.7\n3,-9999.0")
+    app.multiselect[0].select("y").run()
+    app.text_area[1].set_value("-9999").run()
+    assert not app.error and not app.metric
+    app.button[0].click().run()
+    result = generate(app)
+    assert result.summary.source_reviews == 1 and result.summary.estimates == 0
+    assert result.notes[0].raw == " -9999 "
+    assert result.analysis.columns[1].series.values == (None, -15.7, -9999.0)
+    assert any("Source reviews 1" in m.value for m in app.markdown)
+    app.multiselect[0].unselect("y").run()
+    state = app.session_state.session
+    assert state.current_recommendations is state.current_analysis is None
+    assert state.profiles[1].finite == 3 and state.profiles[1].missing == 0

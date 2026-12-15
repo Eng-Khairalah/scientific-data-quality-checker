@@ -27,7 +27,8 @@ def _suggestion(note: Recommendation) -> str:
 def _evidence(note: Recommendation) -> str:
     e = note.evidence
     if isinstance(e, MedianEvidence):
-        return f"{e.eligible_count} eligible readings. {e.eligibility}"
+        unit = "reading" if e.eligible_count == 1 else "readings"
+        return f"{e.eligible_count} eligible {unit}. {e.eligibility}"
     if isinstance(e, InterpolationEvidence):
         return (f"{e.axis} · target {e.target}. "
                 f"Record {e.left.row_number} at {e.left.axis_value} measured {e.left.measurement}. "
@@ -41,9 +42,9 @@ def _type(note: Recommendation) -> str:
 
 def _show(result: RecommendationResult, key: str) -> None:
     counts = result.summary
-    st.write(f"{counts.total} recommendations · {counts.formatting} formatting · "
-             f"{counts.estimates} estimates · {counts.source_reviews} source reviews · "
-             f"{counts.abstentions} abstentions")
+    st.write(f"Total {counts.total} · Formatting {counts.formatting} · "
+             f"Estimates {counts.estimates} · Source reviews {counts.source_reviews} · "
+             f"Abstentions {counts.abstentions}")
     if not counts.total:
         st.info("No recommendations for the current data and settings.")
         return
@@ -75,7 +76,10 @@ def _show(result: RecommendationResult, key: str) -> None:
                                key=page_key + "page")
     start = (page - 1) * PAGE_SIZE
     notes = list(islice(matching(), start, start + PAGE_SIZE))
-    st.caption(f"Showing {start + 1}–{start + len(notes)} of {count} matching recommendations.")
+    if count == 1:
+        st.caption("One matching recommendation.")
+    else:
+        st.caption(f"Showing {start + 1}–{start + len(notes)} of {count} matching recommendations.")
     st.dataframe([{
         "Record": n.row_number, "Column": n.column, "Original value": n.raw,
         "Issue type": _type(n), "Recommendation": n.kind.value,
