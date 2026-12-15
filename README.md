@@ -1,6 +1,6 @@
 # Scientific Data Quality Checker
 
-**M2 · Strict CSV intake and dynamic profiling.** Inspect a local CSV, review conversion evidence and configure measurements without editing the source. The application does not yet calculate outlier flags, row classifications, group statistics or recommendations. Charts, annotated CSV and HTML reports are pending.
+**M3 · Quality and statistics engine.** Review a local CSV, approve measurement columns and run a read-only quality check. The result includes cell issues, row classifications, both statistical groups, coverage and the actual outlier criteria. Recommendations, charts, full filtering and result exports remain pending.
 
 ## Windows setup
 
@@ -14,7 +14,7 @@ Use 64-bit Python 3.11 (verified here with 3.11.17) with `venv` and `ensurepip`.
 
 Use the project interpreter explicitly. No activation, global installation, PATH or execution policy change is necessary. The base interpreter must remain available. `requirements.txt` pins the five direct dependencies. The constraints file records the resolved Windows Python 3.11 dependency set. For another compatible platform resolve its dependencies from `requirements.txt` and verify them there.
 
-Streamlit provides the local interface. Pandas presents raw previews, NumPy is installed for later analysis, Plotly for charts and Pytest for verification. No remote data service or account is required.
+Streamlit provides the local interface. Pandas presents raw previews, NumPy remains pinned, Plotly for charts and Pytest for verification. No remote data service or account is required.
 
 ## Start the application
 
@@ -30,12 +30,21 @@ Open [the local application](http://127.0.0.1:8501) in a browser. The server is 
 
 1. Choose **Synthetic samples** or **Upload CSV**. The app accepts one UTF-8 CSV with or without BOM, up to 20,000,000 bytes including the header and BOM, 100,000 logical data records and 100 columns.
 2. Review file identity, dimensions, SHA-256 and up to ten original logical records. Choose comma, semicolon or tab manually if Auto cannot identify one unambiguous separator. Explicit UTF-8 options must agree with the BOM. Correct malformed records in the source system and select the file again.
-3. Open **Decimals and missing values** to choose a decimal point or comma. Enter one marker per line. Column-specific lists replace the file defaults for those columns. Blanks are missing, matching is case-sensitive after trimming and zero is protected. `NA` remains literal by default. No thousands separators are inferred.
+3. Open **Decimals and missing values** to choose a decimal point or comma. Enter one marker per line. Column-specific lists replace the file defaults for those columns. Blanks are missing. Matching is case-sensitive after trimming. Zero and negative readings cannot be markers. `NA` remains literal by default. No thousands separators are inferred.
 4. Inspect **Column profile**. The ratio is finite conversions divided by non-missing cells across all records. Numeric suggestions start at 80% unless time or identifier evidence intervenes. Review ambiguous and mixed columns. The sample Signal column is deliberately mixed. Choose **Override column types**, select Signal and set it to Numeric to designate it as a measurement.
 5. Choose measurements and an optional numeric or date/time axis. Type any required names in **Required columns** and press Enter. Missing names block configuration. Choose automatic IQR, disabled or two finite inclusive manual bounds per measurement. Enter bounds using the file decimal convention. Try [0, 100] for the SRS sample.
-6. A confirmation means the current settings are valid. No scientific judgment has been made. Replacing the file clears file-specific choices. Removing the upload or switching sources discards the current data from the app's session state. Reloading after a disconnect may require selecting the file again.
+6. Select **Run Analysis**. All logical records are checked, including records beyond the ten-row preview. Review the cell counts, status counts, measurement statistics, criteria and the first ten records and issues. Change settings and run again to compare results. A settings change clears the old result.
+7. Replacing the file clears file-specific choices. Removing the upload or switching sources discards the current data from the app's session state. Reloading after a disconnect may require selecting the file again.
 
 Do not use a public deployment for private research data. Run from the repository root with the supplied configuration. Uploads are interpreted locally in memory. The app has no private-data cache or automatic save. See [decisions and limitations](docs/DECISIONS.md) for the transport settings and scope of the checks.
+
+## Interpret an analysis
+
+- Every column is checked for missing values before conversion. Only approved measurements can produce invalid numeric or suspicious reading issues. Without measurements you can still check missingness.
+- Each record retains all issues. Its primary status follows `INVALID` > `MISSING` > `NEEDS_REVIEW` > `VALID`. A valid row has no detected issue under the current rules. A flag calls for review. Neither status establishes scientific truth.
+- Automatic IQR needs at least eight finite readings and positive spread. The inclusive fences use linear quartiles and a multiplier of 1.5. Manual limits replace IQR. Disabled, insufficient, zero-spread and unreliable calculations leave finite readings unevaluated.
+- **All finite** includes flagged and unevaluated measurements. **Evaluated and unflagged** includes only readings screened and within bounds. An empty group has count 0 and N/A statistics. Another measurement's issue never removes an eligible cell.
+- To reproduce SRS §7.2 choose the reference sample, override `Signal` to Numeric, select only `Signal` as a measurement, choose `Time` as the axis and set Manual bounds to 0 and 100. Run analysis. Expect one issue of each type, three affected records, and means 222.05 and 24.1. Switch to Automatic IQR and repeat to see why two readings cannot support the criterion.
 
 ## Synthetic samples
 
@@ -55,7 +64,7 @@ See the [fixture guide](data/samples/README.md) for measurement roles, settings 
 From the project root, run the automated checks. They include Streamlit AppTest and do not need an existing server.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q -ra
 ```
 
 With the application running, use another terminal in the same folder for the two live HTTP checks. Pass `--port 8502` if using that port.
@@ -64,4 +73,4 @@ With the application running, use another terminal in the same folder for the tw
 .\.venv\Scripts\python.exe scripts/check_local.py
 ```
 
-The suite combines unchanged M1 foundation tests and M2 core and UI checks. See [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.
+The M3 suite covers the engine, four scientific samples, session invalidation and local review alongside the unchanged earlier checks. See [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.

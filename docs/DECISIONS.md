@@ -1,5 +1,26 @@
 # SDQC technical decisions
 
+## M3 implementation decisions · 15 December 2026
+
+M2 approved. Q1–Q6 and D10–D13 remain in force. Historical sections describe their original milestones.
+
+### D14 · One result per completed analysis
+
+[AnalysisResult](../sdqc/models.py) shares the immutable dataset and approved settings and retains the columns in source order, logical rows, issue reasons, metrics and limitations. The session also supplies the existing profiles. A direct [analyze](../sdqc/analyzer.py) call can omit profile metadata. The input contract requires a loader-produced Dataset. Check its source SHA-256, shape and settings before evaluation. Reuse its decoded rows without reparsing. Version `0.3.0` identifies these M3 rules. Session and time metadata stay outside reproducible calculations.
+
+A measurement has row-aligned numeric and evaluation tuples. Entries for missing or invalid cells are `None`. Other columns have no measurement arrays. Issue coordinates are the 1-based record number and exact column name within a result. The issue iterator traverses row-owned issues in original order. The canonical result contains no replacement fields. Future consumers must read the same issues, counts and groups. Only `MeasurementSeries.eligible(record)` readings meet Q4, subject to additional Q5 checks in M4.
+
+### D15 · Classification and numerical limits
+
+- Check Q2 missingness on every column. The M3 instruction protecting negative readings is implemented by rejecting conflicting finite negative numeric markers in the chosen decimal convention. Zero forms remain protected. Other configured markers take precedence over conversion. D12 conversion failures in measurements yield a single invalid issue. Preserve every raw string and keep per-cell statistics independent of other issues on the same record.
+- [Criteria](../sdqc/outliers.py) use one sorted working list of finite values, zero-based ranks `(n−1)/4` and `3(n−1)/4`, and rational interpolation of the converted binary64 endpoints. Compute spread and both fences before conversion to finite binary64 results. Flag strictly outside the returned inclusive fences without tolerance or refitting. Manual ranges retain their note and replace automatic bounds. Report unavailable calculations on overflow, underflow to zero or collapsed distinct limits. Preserve computable intermediate evidence. Never substitute a range.
+- Record each evaluated flag or pass separately from insufficient data, zero spread, disabled checking and numerical failure. Coverage divides evaluated by finite, with no fraction for a zero denominator. Primary row priority is INVALID, MISSING, NEEDS_REVIEW, VALID. Reconcile per-column counts with row-owned issues and distinguish affected records from total issues.
+- [Statistics](../sdqc/statistics.py) accumulate integer numerators by power-of-two denominator, divide the exact sum by count and round the mean once. This controls overflow and cancellation after parsing. An unrepresentable nonzero mean has a limitation. Empty groups have no mean or extrema. Binary64 may still round the original token. Preserve raw values. For efficiency, unsigned ASCII integers of at most 308 digits are known finite during profiling. Longer integers still use the shared parser. This shortcut guarantees range only, with no extra precision claim.
+
+### D16 · Completed results and local review
+
+[Session](../sdqc/session.py) discards previous completions before each run. Its guarded accessor checks the accepted result object, generation, revision, source, dataset, profile and config objects, configuration digest and engine version. A replacement with identical bytes or a return to earlier settings requires a fresh run. The button key uses file generation and effective configuration identity so consecutive clicks work. The [review panel](../analysis_ui.py) uses text and native read-only tables. Ten-record and ten-issue limits apply only to presentation. Final filters, graphics, recommendations and outputs remain pending. See [verification](M3_VERIFICATION_REPORT.md).
+
 ## M2 implementation decisions · 15 December 2026
 
 D10 and Q1–Q6 continue to apply. The sections below the current implementation notes retain earlier approvals and proposals.

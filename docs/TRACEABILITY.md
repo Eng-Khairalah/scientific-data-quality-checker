@@ -1,5 +1,22 @@
 # SDQC requirements and verification matrix
 
+## Current coverage · M3 · 15 December 2026
+
+This section supersedes status labels in the preserved earlier records. [M3 evidence](M3_VERIFICATION_REPORT.md) covers 225 tests including all 106 earlier checks. The original SRS rows below retain the planned release scope.
+
+| Scope and scenarios | Current evidence | Remaining acceptance |
+|---|---|---|
+| Intake · FR-01–FR-05, BR-02, T01–T03 | M2 regressions retained. `test_numeric_consistency.py` checks integer profiling, finite range and identifier preservation. | Final guided workflow and exports |
+| Missing and invalid · FR-08–FR-09, BR-03, T04 | **Passed.** `validator.py`, `test_cells.py` and `test_analyzer.py` cover every role, exact marker precedence, decimals, text and non-finite values. | Recheck on final release |
+| Criteria · FR-06, FR-10, BR-04–BR-05, T05–T06 | **Passed.** `config.py`, `outliers.py`, `test_analysis_config.py` and `test_outliers.py` cover independent fences, equal endpoints, replacement, disabled and unavailable checks. Criteria shown in `analysis_ui.py`. | Report rendering in M6 |
+| Quality · FR-11, FR-13–FR-14, T07 | **Core passed.** `models.py` and `analyzer.py` retain every reason, classify all rows and reconcile unique affected records with cell counts. `test_analyzer.py` and `test_analysis_ui.py` verify counts and previews. | Full dashboard and three issue filters in M5 |
+| Statistics · FR-12, Q4, T08 | **Passed.** `statistics.py`, `test_statistics.py`, `test_analysis_models.py`, `test_scientific_fixtures.py` and UI tests cover both groups, absent values, extreme magnitudes and N/A. | Report consistency |
+| Lifecycle · FR-07, FR-21, T13 | **Analysis passed.** `session.py`, `test_analysis_session.py` and UI tests cover replacement, rejected settings, reruns, failures and stale completions. | Full workflow and stale export prevention in M5–M6 |
+| Preservation · BR-01, BR-07, NFR-01–NFR-02, NFR-11, T14 | **Analysis passed.** Each documented sample independently decoded, SHA-256 checked and analyzed twice. Counts, groups and criteria match hand calculations. | Recommendations and export equivalence in M4–M6 |
+| Resources · NFR-03–NFR-04, T15 | **Partial.** Existing limit tests plus analysis of record 100,000. Preliminary timings recorded for 10,000 × 20. | M7 benchmark and stress checks |
+| Quality attributes · NFR-05–NFR-10 | Partial checks for controlled failures, privacy, independent imports, Windows startup, inert text and usability. | Release security, export, accessibility and portability evidence |
+| Later work · FR-15–FR-20, BR-06, T09–T12, T16 | Pending. No estimation or correction, charts, HTML or annotated CSV. | M4–M7 |
+
 ## Current coverage · M2 · 15 December 2026
 
 The tables below are the current status. Earlier labeled M1 and M0 sections are retained as historical snapshots. [Verification evidence](M2_VERIFICATION_REPORT.md) covers 106 automated tests, including 12 unchanged foundation tests. Only the stated layers are accepted.

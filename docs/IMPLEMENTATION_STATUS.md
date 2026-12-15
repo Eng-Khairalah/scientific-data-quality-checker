@@ -1,5 +1,13 @@
 # SDQC implementation status
 
+## Current handoff · 15 December 2026 · M3 COMPLETE
+
+M2 approved. Recovery confirmed a clean, synchronized `85f23f8` with no partial changes. M3 implements the quality and statistics engine, dataset-bound session results and a limited English review panel. [M3 verification](M3_VERIFICATION_REPORT.md) records the changed files, commands, corrected UI failure, local restart, benchmark limitations and verified incremental publication. See [decisions](DECISIONS.md) and [coverage](TRACEABILITY.md).
+
+- `.\.venv\Scripts\python.exe -m pytest -q -ra` passed 225 tests in 36.81 s on the optimized implementation. All 106 baseline tests were retained. `pip check` succeeded. All 40 pins matched. No changes to the SRS, sample files or environment.
+- T04–T06 and T08 passed. T07 core and analysis portions of T13–T14 passed. The live [local service](http://127.0.0.1:8501) showed the environmental sample results and cleared them on measurement removal. Resource timing is preliminary. Formal T15 remains open.
+- Stop for owner review. M4 requires explicit approval. Before it starts recheck the clean tree, actual remote SHA and regression suite. Keep the [standing publication workflow](../AGENTS.md). Use Q4 eligibility and Q5 prerequisites only in an independent recommendation layer. M4 has not started.
+
 ## Current handoff · 15 December 2026 · M2 COMPLETE
 
 M1 approved and published as `add2e66`. The [private repository](https://github.com/Eng-Khairalah/scientific-data-quality-checker) uses `main` tracking `origin/main`. The permanent [workflow](../AGENTS.md) applies to every agent and future authorized milestone. Earlier handoffs below are historical.
