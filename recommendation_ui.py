@@ -42,7 +42,7 @@ def _type(note: Recommendation) -> str:
 
 def _show(result: RecommendationResult, key: str) -> None:
     counts = result.summary
-    st.write(f"Total {counts.total} · Formatting {counts.formatting} · "
+    st.markdown(f"**{counts.total:,} notes** · Formatting {counts.formatting} · "
              f"Estimates {counts.estimates} · Source reviews {counts.source_reviews} · "
              f"Abstentions {counts.abstentions}")
     if not counts.total:
@@ -87,19 +87,32 @@ def _show(result: RecommendationResult, key: str) -> None:
         "Rationale": n.rationale, "Limitations": n.limitation,
         "Evidence": _evidence(n), "Reason if unavailable": n.abstention_reason or "",
     } for n in notes], hide_index=True, width="stretch")
+    st.caption(f"Page {page} of {(count + PAGE_SIZE - 1) // PAGE_SIZE} · "
+               "Filters affect this review only.")
+    with st.container(border=True):
+        _detail(notes, f"{page_key}-{page}-detail")
+
+
+def _detail(notes: list[Recommendation], key: str) -> None:
     position = st.selectbox("Inspect recommendation on this page", range(1, len(notes) + 1),
-                            key=f"{page_key}-{page}-detail")
+                            key=key)
     note = notes[position - 1]
     st.text(f"Record {note.row_number} · {note.column} · {_type(note)} · {note.method.value}")
     st.text(f"Original value · {note.raw!r}")
-    st.write(note.kind.value)
+    colors = {Kind.ESTIMATE: "orange", Kind.REVIEW: "violet",
+              Kind.FORMAT: "blue", Kind.ABSTAIN: "gray"}
+    st.badge(note.kind.value, color=colors[note.kind])
+    st.markdown("**Suggested value**")
     if note.suggested_value is None:
         st.text(ABSENT)
         st.text(note.abstention_reason)
     else:
         st.code(_suggestion(note), language="text")
+    st.markdown("**Rationale**")
     st.text(note.rationale)
+    st.markdown("**Supporting evidence**")
     st.text(_evidence(note))
+    st.markdown("**Scientific limitations**")
     st.text(note.limitation)
 
 
@@ -125,7 +138,7 @@ def _controls(state: Session) -> None:
     elif not measurements:
         st.caption("Select numeric measurements in researcher settings to enable estimation.")
     config = state.configure_recommendations(method=method, columns=columns, formatting=formatting)
-    if st.button("Generate Recommendations", key=key + config.fingerprint):
+    if st.button("Generate Recommendations", type="primary", key=key + config.fingerprint):
         with st.spinner("Reviewing all records…"):
             state.run_recommendations()
     result = state.current_recommendations
@@ -139,8 +152,8 @@ def _controls(state: Session) -> None:
 
 def recommendation_panel(state: Session) -> None:
     st.subheader("Correction Recommendations")
-    st.write("Review guidance and copy alternatives manually. Nothing here changes your data, "
-             "quality counts or statistics. Estimates require explicit selection.")
+    st.markdown("Review and copy suggestions separately. Original observations, counts and "
+                "statistics stay unchanged. Estimates require explicit selection.")
     try:
         _controls(state)
     except InputError:
@@ -149,3 +162,6 @@ def recommendation_panel(state: Session) -> None:
     except MemoryError:
         state.discard_recommendations()
         st.error("Insufficient memory for recommendations. Try a smaller dataset.")
+    except Exception:
+        state.discard_recommendations()
+        st.error("Review failed. Check your measurement selection and generate again.")
