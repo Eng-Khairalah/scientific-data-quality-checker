@@ -1,5 +1,7 @@
 """Native navigation and file context. Never put dataset values in URLs or HTML."""
 
+from pathlib import Path
+
 import streamlit as st
 
 from sdqc.session import Session
@@ -22,8 +24,13 @@ def _sync(source: str, target: str) -> None:
 
 def navigation():
     """The compact tab strip remains accessible with the sidebar collapsed."""
+    st.html(Path(__file__).with_name("workspace.css"))
     with st.sidebar:
-        st.markdown("## SDQC")
+        st.html("""
+            <div class="sdqc-brand">
+              <span aria-hidden="true"><i></i><i></i><i></i></span>SDQC
+            </div>
+        """)
         st.pills(
             "Workspace", list(SECTIONS), format_func=SECTIONS.get, default="Upload",
             required=True, key="section", on_change=_sync, args=("section", "workspace"),
@@ -61,4 +68,12 @@ def show_state(state: Session) -> None:
                 st.badge("Review column types", color="blue")
             else:
                 st.badge("Ready for analysis", color="green")
-        st.markdown("Local session · Read-only data")
+        st.markdown("**Local session** · Read-only data")
+        with st.expander("Quick guide"):
+            st.markdown(
+                "1. Choose a CSV or sample in **Upload**.\n"
+                "2. Check types and choose measurements in **Settings**.\n"
+                "3. Run analysis to review the results.\n"
+                "4. Generate separate recommendations if needed."
+            )
+            st.markdown("Change the theme in the app menu under **Settings**.")

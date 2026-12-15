@@ -1,0 +1,55 @@
+/* Static styles only. Let the native theme own form controls and text colors. */
+.sdqc-brand {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    font-size: 1.5rem;
+    letter-spacing: .045em;
+    font-weight: 750;
+    margin-bottom: 1rem;
+}
+.sdqc-brand span {
+    display: flex;
+    gap: 4px;
+    align-items: flex-end;
+    background: #2259ce;
+    padding: 8px;
+    border-radius: 9px;
+}
+.sdqc-brand i {width: 5px; height: 11px; border-radius: 2px; background: white;}
+.sdqc-brand i:nth-child(2) {height: 22px;}
+.sdqc-brand i:last-child {height: 16px; background: #7af2de;}
+.st-key-section button > div {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+}
+.st-key-section button {
+    flex: 1 0 100%;
+    width: 100%;
+    justify-content: flex-start;
+    border-radius: .5rem;
+    padding: .6rem .8rem;
+    min-height: 2.65rem;
+}
+.st-key-section button[aria-checked="false"] {
+    border-color: transparent;
+    background: transparent;
+}
+.st-key-section button:hover {
+    border-color: currentColor;
+}
+.st-key-section button:focus-visible, .st-key-workspace button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+.st-key-workspace {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.st-key-workspace pre {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+    .st-key-workspace h2 {font-size: 1.2rem;}
+}
