@@ -1,11 +1,11 @@
-"""Shared text interpretation for profiling and settings. No quality judgments."""
+"""Shared numeric interpretation and mutually exclusive cell checks."""
 
 from dataclasses import dataclass
 from enum import StrEnum
 import math
 import re
 
-from .models import InputError
+from .models import Dataset, InputError, QualityIssue, Status
 
 DEFAULT_MARKERS = frozenset({"NaN", "NULL", "—"})
 _DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
@@ -27,6 +27,9 @@ class ReadingOptions:
         tokens = frozenset(m.strip() for m in self.markers if m.strip())
         if any(_ZERO.fullmatch(m) for m in tokens):
             raise InputError("Zero is a reading. Remove zero from the missing markers.")
+        if any(m.startswith("-") and number(m, self.decimal)[0] == NumberKind.FINITE
+               for m in tokens):
+            raise InputError("Remove negative readings from the missing markers.")
         object.__setattr__(self, "markers", tokens)
 
     def missing(self, raw: str) -> bool:
@@ -62,3 +65,34 @@ def number(raw: str, decimal: str = ".") -> tuple[NumberKind, float | None]:
     if value == 0 and not _ZERO.fullmatch(token):
         return NumberKind.AMBIGUOUS, None  # finite float underflow
     return NumberKind.FINITE, value
+
+
+_INVALID_REASONS = {
+    NumberKind.NONFINITE: "Non-finite number or numeric overflow.",
+    NumberKind.AMBIGUOUS: "Ambiguous notation or numeric underflow. Check the decimal format.",
+    NumberKind.TEXT: "Expected a numeric measurement. Check the text or notation.",
+}
+
+
+def validate_column(
+    data: Dataset, index: int, options: ReadingOptions, *, measurement: bool,
+) -> tuple[tuple[float | None, ...], tuple[QualityIssue, ...]]:
+    """Check every role for missingness. Convert selected measurements once."""
+    name = data.headers[index]
+    issues = []
+    values = []
+    for record, row in enumerate(data.rows, 1):
+        raw = row[index]
+        if options.missing(raw):
+            reason = "Matches a configured missing marker." if raw.strip() else "Blank cell."
+            issues.append(QualityIssue(record, name, raw, Status.MISSING,
+                                       "Missing value", reason))
+            if measurement:
+                values.append(None)
+        elif measurement:
+            kind, value = number(raw, options.decimal)
+            values.append(value)
+            if kind != NumberKind.FINITE:
+                issues.append(QualityIssue(record, name, raw, Status.INVALID,
+                                           "Finite number", _INVALID_REASONS[kind]))
+    return tuple(values), tuple(issues)
