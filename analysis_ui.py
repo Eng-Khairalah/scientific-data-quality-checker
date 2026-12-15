@@ -5,21 +5,27 @@ import streamlit as st
 from sdqc.models import AnalysisResult
 from sdqc.session import Session
 from sdqc.visualization import column_issues, row_distribution
-from chart_ui import criterion_range, display_figure
+from chart_ui import criterion_details, criterion_range, display_figure
 
 
 def _number(value: float | None) -> str:
     return "N/A" if value is None else str(value)
 
 
-def statistics_panel(result: AnalysisResult) -> None:
+def statistics_panel(result: AnalysisResult, *, visible: bool) -> None:
     st.header("Statistical Analysis")
     if not result.metrics.measurements:
         st.markdown("Select numeric measurements in Settings to compare the two groups.")
         return
+    selected = []
+    if visible:
+        selected = st.multiselect(
+            "Compare measurements", result.metrics.measurements, placeholder="All measurements",
+            key=f"compare-{st.session_state.session.revision}",
+        )
     groups, criteria = [], []
     for column in result.columns:
-        if column.series is None:
+        if column.series is None or selected and column.name not in selected:
             continue
         c = column.series.criterion
         criteria.append({
@@ -37,14 +43,30 @@ def statistics_panel(result: AnalysisResult) -> None:
             groups.append({
                 "Column": column.name, "Group": label, "Count": group.count,
                 "Mean": _number(group.mean), "Minimum": _number(group.minimum),
-                "Maximum": _number(group.maximum),
+                "Maximum": _number(group.maximum), "Limitation": group.limitation,
             })
-    st.markdown("**Measurement statistics**")
-    st.caption("All finite includes flagged and unevaluated readings. The second group "
-               "includes only readings screened and within the inclusive bounds.")
+    st.markdown("**A · All finite** includes suspicious and unevaluated readings. "
+                "**B · Evaluated and unflagged** includes only readings checked and within limits.")
+    st.caption("Both groups exclude missing cells, invalid text and estimates. "
+               "N/A indicates an unavailable result. Compare values only in compatible units.")
     st.dataframe(groups, hide_index=True, width="stretch")
-    st.markdown("**Applied criteria**")
+    st.subheader("Applied criteria")
+    for entry in criteria:
+        count, finite = entry["Evaluated"], entry["Finite"]
+        entry["Coverage"] = f"{count} / {finite}" if finite else "N/A"
     st.dataframe(criteria, hide_index=True, width="stretch")
+    if visible:
+        for column in result.columns:
+            if column.series and (not selected or column.name in selected):
+                with st.container(border=True):
+                    st.text(column.name)
+                    for label, group in (("A", column.statistics.all_finite),
+                                         ("B", column.statistics.evaluated_unflagged)):
+                        st.markdown(f"**{label}** · n = {group.count:,} · Mean **{_number(group.mean)}** "
+                                    f"· Min {_number(group.minimum)} · Max {_number(group.maximum)}")
+                        if group.limitation:
+                            st.text(group.limitation)
+                    criterion_details(column.series.criterion)
 
 
 def overview(result: AnalysisResult, *, visible: bool) -> None:

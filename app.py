@@ -59,7 +59,7 @@ def workspace(state: Session) -> None:
         with issues:
             issues_panel(result, visible=issues.open, revision=state.revision)
         with stats:
-            statistics_panel(result)
+            statistics_panel(result, visible=stats.open)
         with charts:
             st.header("Visualizations")
             st.markdown("Measurement charts are pending integration.")
