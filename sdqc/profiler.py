@@ -21,6 +21,8 @@ class ColumnType(StrEnum):
 @dataclass(frozen=True, slots=True)
 class ColumnProfile:
     name: str = field(repr=False)
+    source_fingerprint: str
+    delimiter: str
     suggested: ColumnType
     total: int
     missing: int
@@ -120,7 +122,10 @@ def _profile(data: Dataset, index: int, opts: ReadingOptions) -> ColumnProfile:
     if padded and suggested != ColumnType.ID:
         notes.append("Leading zeros present. Check for identifiers.")
         review = True
-    return ColumnProfile(name, suggested, total, missing, finite, tuple(notes), review, opts)
+    return ColumnProfile(
+        name, data.fingerprint, data.delimiter, suggested, total, missing, finite,
+        tuple(notes), review, opts,
+    )
 
 
 def profile_dataset(
