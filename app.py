@@ -7,6 +7,7 @@ import streamlit as st
 from starlette.formparsers import MultiPartParser
 
 from analysis_ui import analysis_panel
+from recommendation_ui import recommendation_panel
 from review_ui import review_settings
 from sdqc.models import MAX_BYTES, Dataset, InputError
 from sdqc.session import Session
@@ -126,10 +127,10 @@ def main() -> None:
     transport_mib = st.get_option("server.maxUploadSize")
     MultiPartParser.spool_max_size = (transport_mib + 1) * 1024 * 1024
     st.set_page_config(page_title="Scientific Data Quality Checker", layout="wide")
-    st.caption("SDQC  /  M3 · Quality and statistics  /  M1 sample library")
+    st.caption("SDQC  /  M4 · Quality and recommendations  /  M1 sample library")
     st.title("Scientific Data Quality Checker")
     st.write("Inspect the structure of a scientific CSV locally. Original values stay unchanged.")
-    st.info("Recommendations, charts and result exports are not available yet.")
+    st.info("Charts and result exports are not available yet.")
     if "session" not in st.session_state:
         st.session_state.session = Session()
     state = st.session_state.session
@@ -139,6 +140,8 @@ def main() -> None:
             if data.rows:
                 review_settings(state, data)
                 analysis_panel(state)
+                if state.current_analysis is not None:
+                    recommendation_panel(state)
     except MemoryError:
         state.invalidate()
         st.error("Insufficient memory. Choose a smaller file and try again.")

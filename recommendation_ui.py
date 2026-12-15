@@ -1,0 +1,147 @@
+"""Read-only, session-local recommendation controls and filtered review."""
+
+from itertools import islice
+
+import streamlit as st
+
+from sdqc.models import InputError, Status
+from sdqc.recommendations import (
+    InterpolationEvidence, MedianEvidence, Recommendation, RecommendationKind as Kind,
+    RecommendationMethod as Method, RecommendationResult, estimate_text,
+)
+from sdqc.session import Session
+
+ABSENT = "No reliable alternative available"
+PAGE_SIZE = 50
+
+
+def _suggestion(note: Recommendation) -> str:
+    if note.suggested_value is None:
+        return ABSENT
+    if note.kind == Kind.ESTIMATE:
+        decimal = note.config.analysis.config.columns[0].options.decimal
+        return estimate_text(note.suggested_value, decimal)
+    return note.suggested_value
+
+
+def _evidence(note: Recommendation) -> str:
+    e = note.evidence
+    if isinstance(e, MedianEvidence):
+        return f"{e.eligible_count} eligible readings. {e.eligibility}"
+    if isinstance(e, InterpolationEvidence):
+        return (f"{e.axis} · target {e.target}. "
+                f"Record {e.left.row_number} at {e.left.axis_value} measured {e.left.measurement}. "
+                f"Record {e.right.row_number} at {e.right.axis_value} measured {e.right.measurement}.")
+    return e
+
+
+def _type(note: Recommendation) -> str:
+    return note.issue_type.value if note.issue_type else "Formatting note"
+
+
+def _show(result: RecommendationResult, key: str) -> None:
+    counts = result.summary
+    st.write(f"{counts.total} recommendations · {counts.formatting} formatting · "
+             f"{counts.estimates} estimates · {counts.source_reviews} source reviews · "
+             f"{counts.abstentions} abstentions")
+    if not counts.total:
+        st.info("No recommendations for the current data and settings.")
+        return
+    if counts.estimates:
+        st.warning(Kind.ESTIMATE.value)
+    a, b = st.columns(2)
+    issue = a.selectbox(
+        "Filter by issue type", ["All", Status.MISSING.value, Status.INVALID.value,
+                                 Status.NEEDS_REVIEW.value, "Formatting note"], key=key + "issue",
+    )
+    method = b.selectbox(
+        "Filter by recommendation method",
+        ["All", Method.TRIM.value, Method.REVIEW.value, Method.MEDIAN.value, Method.LINEAR.value],
+        key=key + "method",
+    )
+
+    def matching():
+        return (n for n in result.notes if (issue == "All" or _type(n) == issue)
+                and (method == "All" or n.method.value == method))
+
+    count = counts.total if issue == method == "All" else sum(1 for _ in matching())
+    if not count:
+        st.info("No recommendations match these filters.")
+        return
+    page_key = f"{key}-{issue}-{method}"
+    page = 1
+    if count > PAGE_SIZE:
+        page = st.number_input("Page", 1, (count + PAGE_SIZE - 1) // PAGE_SIZE,
+                               key=page_key + "page")
+    start = (page - 1) * PAGE_SIZE
+    notes = list(islice(matching(), start, start + PAGE_SIZE))
+    st.caption(f"Showing {start + 1}–{start + len(notes)} of {count} matching recommendations.")
+    st.dataframe([{
+        "Record": n.row_number, "Column": n.column, "Original value": n.raw,
+        "Issue type": _type(n), "Recommendation": n.kind.value,
+        "Suggested value": _suggestion(n), "Method": n.method.value,
+        "Rationale": n.rationale, "Limitations": n.limitation,
+        "Evidence": _evidence(n), "Reason if unavailable": n.abstention_reason or "",
+    } for n in notes], hide_index=True, width="stretch")
+    position = st.selectbox("Inspect recommendation on this page", range(1, len(notes) + 1),
+                            key=f"{page_key}-{page}-detail")
+    note = notes[position - 1]
+    st.text(f"Record {note.row_number} · {note.column} · {_type(note)} · {note.method.value}")
+    st.text(f"Original value · {note.raw!r}")
+    st.write(note.kind.value)
+    if note.suggested_value is None:
+        st.text(ABSENT)
+        st.text(note.abstention_reason)
+    else:
+        st.code(_suggestion(note), language="text")
+    st.text(note.rationale)
+    st.text(_evidence(note))
+    st.text(note.limitation)
+
+
+def _controls(state: Session) -> None:
+    key = f"recommend-{state.generation}-{state.revision}-"
+    measurements = state.current_analysis.metrics.measurements
+    formatting = st.checkbox("Include numeric formatting notes", value=True, key=key + "format")
+    method = Method(st.radio(
+        "Estimation method", [Method.DISABLED.value, Method.MEDIAN.value, Method.LINEAR.value],
+        horizontal=True, disabled=not measurements, key=key + "estimate",
+    ))
+    columns = ()
+    if method != Method.DISABLED:
+        st.caption("Median needs five evaluated, unflagged readings." if method == Method.MEDIAN
+                   else "Interpolation needs an approved increasing axis and two eligible neighbors "
+                        "around a single missing measurement.")
+        columns = tuple(st.multiselect("Estimate only these measurements", measurements,
+                                       key=key + "columns"))
+        if not columns:
+            state.discard_recommendations()
+            st.warning("Choose at least one measurement or return to Disabled.")
+            return
+    elif not measurements:
+        st.caption("Select numeric measurements in researcher settings to enable estimation.")
+    config = state.configure_recommendations(method=method, columns=columns, formatting=formatting)
+    if st.button("Generate Recommendations", key=key + config.fingerprint):
+        with st.spinner("Reviewing all records…"):
+            state.run_recommendations()
+    result = state.current_recommendations
+    if result is not None:
+        _show(result, key + str(state.recommendation_revision))
+    elif state.recommendations_stale:
+        st.warning("Previous recommendations cleared. Generate again for these settings.")
+    else:
+        st.caption("Generate recommendations to review any issues or formatting alternatives.")
+
+
+def recommendation_panel(state: Session) -> None:
+    st.subheader("Correction Recommendations")
+    st.write("Review guidance and copy alternatives manually. Nothing here changes your data, "
+             "quality counts or statistics. Estimates require explicit selection.")
+    try:
+        _controls(state)
+    except InputError:
+        state.discard_recommendations()
+        st.error("Review recommendation settings and confirm the current analysis.")
+    except MemoryError:
+        state.discard_recommendations()
+        st.error("Insufficient memory for recommendations. Try a smaller dataset.")
