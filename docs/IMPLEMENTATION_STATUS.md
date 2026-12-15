@@ -1,5 +1,14 @@
 # SDQC implementation status
 
+## Current handoff · 15 December 2026 · M2 COMPLETE
+
+M1 approved and published as `add2e66`. The [private repository](https://github.com/Eng-Khairalah/scientific-data-quality-checker) uses `main` tracking `origin/main`. The permanent [workflow](../AGENTS.md) applies to every agent and future authorized milestone. Earlier handoffs below are historical.
+
+- Implemented `sdqc/models.py`, `loader.py`, `validator.py`, `profiler.py`, `config.py` and `session.py`. Updated package description, `app.py` and `.streamlit/config.toml`. Added `review_ui.py`, eight test modules, current README, decisions, traceability and verification report.
+- `.\.venv\Scripts\python.exe -m pytest -q -ra` passed 106 tests in 15.28 seconds including all 12 original M1 checks. No failures or skips. `pip check` succeeded and all 40 package versions matched. See [M2 report](M2_VERIFICATION_REPORT.md) for the earlier failed test attempt, exact commands, publication evidence, browser results and limitations.
+- The local [application](http://127.0.0.1:8501/) supports upload, samples, original preview, profiles and settings. No quality analysis, statistical summaries, flags, estimates, charts or result downloads are implemented. T01–T03 are covered at the input layer. T13–T15 remain partial. The SRS and Q1–Q6 remain authoritative.
+- Stop for explicit owner approval. M3 is not started. Before resuming inspect the working tree, remote and current records, run the regression suite and review Q4 and Q6. M3 can consume the immutable dataset and validated configuration to implement T04–T08 and related integrity checks. Keep Q5 estimates in M4.
+
 ## M1 approved · M2 authorized · 15 December 2026
 
 M1 baseline `add2e66` passed all 12 foundation tests and was verified on the private [origin](https://github.com/Eng-Khairalah/scientific-data-quality-checker) with `main` tracking `origin/main`. The owner now requires the [continuous Git workflow](../AGENTS.md) for all agents. Review and test each scoped change, inspect the staged diff, commit, push immediately and verify the remote SHA. Preserve local commits on failure, disclose blockers and reconcile safely. Do not force-push, automate background commits or advance to another milestone. Earlier handoffs are historical.

@@ -1,5 +1,30 @@
 # SDQC requirements and verification matrix
 
+## Current coverage · M2 · 15 December 2026
+
+The tables below are the current status. Earlier labeled M1 and M0 sections are retained as historical snapshots. [Verification evidence](M2_VERIFICATION_REPORT.md) covers 106 automated tests, including 12 unchanged foundation tests. Only the stated layers are accepted.
+
+| Coverage | Implementation and tests | Status and remaining work |
+|---|---|---|
+| Intake · FR-01, FR-02, FR-03 | `models.py`, `loader.py`, `app.py`, `test_models.py`, `test_loader.py`, `test_intake_ui.py` | Implemented and checked in M2. One file, dialect recovery, original bytes and cells, logical preview and limits. Annotated round trips await M6. |
+| Discovery · FR-04, FR-05, BR-02 | `profiler.py`, `config.py`, `review_ui.py`, `test_profiler.py`, `test_settings_ui.py` | Implemented and checked in M2. Two scientific schemas, ratio, type evidence, overrides, axis, measurements and Q3 required names. |
+| Interpretation and criteria · FR-06, BR-03, BR-05 | `validator.py`, `config.py`, `test_validator.py`, `test_config.py` | Q2 and Q6 settings, conversion, modes and provenance checked. Partial until M3 checks missing issues, rule application, IQR availability and explanations. |
+| Session and integrity · FR-07, BR-01 | `session.py`, `models.py`, `test_session.py`, `test_intake_ui.py` | File reset, config changes, two separate state objects, read-only raw data and invalidation tested. Partial until real results and downloads exist. |
+| Errors · FR-21 | Intake and settings tests and controlled UI messages | Partial. Later analysis, insufficient-sample and output errors pending. |
+| Resources · NFR-04 | `test_loader.py` and `test_models.py` | Exact and over-limit bytes, records and columns verified in core. Transport memory threshold checked separately. M7 stress testing remains. |
+| Quality · NFR-01, NFR-02, NFR-05–NFR-11, BR-07 | All M2 suites and foundation checks | Partial integrity, conversion counts, repeatability, privacy configuration, usability, reliability, modularity and Windows operation. Release evidence remains pending. |
+| Later work · FR-08–FR-20, BR-04, BR-06, NFR-03 | M3–M7 | No acceptance claimed. Profile counts do not constitute quality engine results. |
+
+| Scenario group | Current M2 evidence | Gate status |
+|---|---|---|
+| Input · T01 | Real local synthetic upload, preservation assertions, record order and limited preview | Passed for input and preview |
+| Failure paths · T02 | Structural rejection, encoding errors, manual recovery, header-only and UI replacement checks | Passed for intake |
+| Discovery · T03 | Distinct schemas, exact threshold, axis and measurement overrides, manual bounds, required-column error and recovery | Passed for profile and configuration |
+| Lifecycle · T13 | Resets and stale-reference tests using opaque sentinels | Partial. Actual result and export checks pending |
+| Determinism · T14 | Byte and SHA-256 preservation plus repeat profiles and configuration identity | Partial. Reanalysis and output equivalence pending |
+| Limits · T15 | Q1 and shape limits on both sides of every boundary | Partial. Performance measurement pending M7 |
+| Remaining · T04–T12, T16 | No full scenarios exercised | Pending |
+
 ## Current coverage · M1 · 15 December 2026
 
 M0 approved. The original 39 requirement rows and 16 SRS scenarios are preserved below as the historical plan. **Every SRS scenario remains pending.** The current evidence below supersedes the baseline for foundation work only. No FR, BR or NFR has full release acceptance. See the [M1 report](M1_VERIFICATION_REPORT.md) for commands and the [approved decisions](DECISIONS.md) for Q1–Q6.

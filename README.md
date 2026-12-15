@@ -1,8 +1,6 @@
 # Scientific Data Quality Checker
 
-A local scientific CSV review tool under development. **M1 · Project foundation** lets you inspect four bundled synthetic files, download their original CSVs and read the accompanying guide. All displayed values come from those files.
-
-The current application has no upload flow, schema inference, quality checks, statistics, charts, correction recommendations or result exports. The examples in the guide are expectations for future milestones. The `sdqc` package currently documents the intended boundaries of the independent analysis modules.
+**M2 · Strict CSV intake and dynamic profiling.** Inspect a local CSV, review conversion evidence and configure measurements without editing the source. The application does not yet calculate outlier flags, row classifications, group statistics or recommendations. Charts, annotated CSV and HTML reports are pending.
 
 ## Windows setup
 
@@ -16,9 +14,9 @@ Use 64-bit Python 3.11 (verified here with 3.11.17) with `venv` and `ensurepip`.
 
 Use the project interpreter explicitly. No activation, global installation, PATH or execution policy change is necessary. The base interpreter must remain available. `requirements.txt` pins the five direct dependencies. The constraints file records the resolved Windows Python 3.11 dependency set. For another compatible platform resolve its dependencies from `requirements.txt` and verify them there.
 
-Streamlit provides the local interface. Pandas and NumPy are installed for later analysis, Plotly for charts and Pytest for verification. No remote data service or account is required.
+Streamlit provides the local interface. Pandas presents raw previews, NumPy is installed for later analysis, Plotly for charts and Pytest for verification. No remote data service or account is required.
 
-## Start the sample browser
+## Start the application
 
 Run from the project root so Streamlit reads [.streamlit/config.toml](.streamlit/config.toml).
 
@@ -28,7 +26,20 @@ Run from the project root so Streamlit reads [.streamlit/config.toml](.streamlit
 
 Open [the local application](http://127.0.0.1:8501) in a browser. The server is headless, bound to `127.0.0.1` with usage statistics disabled. Use the URL printed in the terminal if the default port is busy, or append `--server.port 8502` for an available alternative. Stop your foreground server with Ctrl+C.
 
-Choose a dataset, inspect the original CSV text and use **Download sample CSV**. Expand **Sample settings and expected outcomes** for the guide.
+## Review a CSV
+
+1. Choose **Synthetic samples** or **Upload CSV**. The app accepts one UTF-8 CSV with or without BOM, up to 20,000,000 bytes including the header and BOM, 100,000 logical data records and 100 columns.
+2. Review file identity, dimensions, SHA-256 and up to ten original logical records. Choose comma, semicolon or tab manually if Auto cannot identify one unambiguous separator. Explicit UTF-8 options must agree with the BOM. Correct malformed records in the source system and select the file again.
+3. Open **Decimals and missing values** to choose a decimal point or comma. Enter one marker per line. Column-specific lists replace the file defaults for those columns. Blanks are missing, matching is case-sensitive after trimming and zero is protected. `NA` remains literal by default. No thousands separators are inferred.
+4. Inspect **Column profile**. The ratio is finite conversions divided by non-missing cells across all records. Numeric suggestions start at 80% unless time or identifier evidence intervenes. Review ambiguous and mixed columns. The sample Signal column is deliberately mixed. Choose **Override column types**, select Signal and set it to Numeric to designate it as a measurement.
+5. Choose measurements and an optional numeric or date/time axis. Type any required names in **Required columns** and press Enter. Missing names block configuration. Choose automatic IQR, disabled or two finite inclusive manual bounds per measurement. Enter bounds using the file decimal convention. Try [0, 100] for the SRS sample.
+6. A confirmation means the current settings are valid. No scientific judgment has been made. Replacing the file clears file-specific choices. Removing the upload or switching sources discards the current data from the app's session state. Reloading after a disconnect may require selecting the file again.
+
+Do not use a public deployment for private research data. Run from the repository root with the supplied configuration. Uploads are interpreted locally in memory. The app has no private-data cache or automatic save. See [decisions and limitations](docs/DECISIONS.md) for the transport settings and scope of the checks.
+
+## Synthetic samples
+
+Expand **Original sample and field guide** to see the original CSV and download the file or its Markdown guide.
 
 | Synthetic file | What to inspect |
 |---|---|
@@ -39,7 +50,7 @@ Choose a dataset, inspect the original CSV text and use **Download sample CSV**.
 
 See the [fixture guide](data/samples/README.md) for measurement roles, settings and hand-derived expectations. Only synthetic data belongs in the sample directory. Keep private inputs and generated reports out of Git.
 
-## Verify the foundation
+## Verify the application
 
 From the project root, run the automated checks. They include Streamlit AppTest and do not need an existing server.
 
@@ -53,4 +64,4 @@ With the application running, use another terminal in the same folder for the tw
 .\.venv\Scripts\python.exe scripts/check_local.py
 ```
 
-These checks cover the foundation only. The SRS scenarios T01–T16 remain pending. Consult the [M1 verification report](docs/M1_VERIFICATION_REPORT.md), [status](docs/IMPLEMENTATION_STATUS.md), [decisions](docs/DECISIONS.md), [traceability](docs/TRACEABILITY.md) and [SRS](docs/SRS.md) for details.
+The suite combines unchanged M1 foundation tests and M2 core and UI checks. See [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.

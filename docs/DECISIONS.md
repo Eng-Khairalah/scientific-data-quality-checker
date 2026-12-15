@@ -1,5 +1,30 @@
 # SDQC technical decisions
 
+## M2 implementation decisions · 15 December 2026
+
+D10 and Q1–Q6 continue to apply. The sections below the current implementation notes retain earlier approvals and proposals.
+
+### D11 · Intake and immutable representation
+
+- [Source and Dataset](../sdqc/models.py) retain exact immutable bytes, SHA-256, exact headers and tuples of textual rows. Apply Q1 before decoding. Reject non-CSV extensions, empty payloads, invalid UTF-8 and NUL characters. Auto detects the BOM, while explicit encoding choices must match it. No repair or legacy encoding fallback.
+- [Loader](../sdqc/loader.py) looks for unquoted comma, semicolon and tab in the logical header. Multiple choices, or a delimiter-free header with supported separators elsewhere, require confirmation. A file with no such separators is readable as a single column. A manual delimiter is authoritative. Inspect the preview since a wrong choice can produce an apparently valid single column.
+- Strict `csv.reader` receives newline-preserving physical lines. An extra quote and width check rejects bare inner quotes and stops at column 101. Record 100,001 stops reading. The process-wide field ceiling is raised once when necessary so a legal large cell fits. Ignore no blank records. Reject whitespace-only and exactly duplicated headers. Case and surrounding spaces remain significant for non-empty names. Header-only tables have no observations.
+- A Pandas table is constructed for the first ten logical records only. Row labels start at 1 and avoid collisions with the header. The preview never supplies classification inputs. A 20 MB cap does not bound the in-memory cost of millions of individual fields.
+
+### D12 · Interpretation and profile evidence
+
+[Reading options](../sdqc/validator.py) implement Q2 on temporary tokens. The case-sensitive defaults after trimming are `NaN`, `NULL` and `—` plus blanks. Override per column when necessary. Reject zero-valued markers. The file-wide decimal convention permits signed ASCII decimal numbers and optional base-ten exponents. Grouping and mixed punctuation are never repaired. Ambiguous forms need review. Infinities, NaN tokens outside configured missingness and overflow do not count as finite. Underflow to a spurious zero requires review. Float conversions may round long significands. Raw strings remain authoritative.
+
+[Profiling](../sdqc/profiler.py) scans every record and uses the exact integer comparison `5 × finite ≥ 4 × present`. An empty denominator gives Undetermined and N/A. Recognizable ISO dates or clock times throughout take precedence, followed by identifier evidence such as fixed-width padded integers, ID labels supported by integers or repeated letter-and-digit code patterns. Unique values alone never imply identifiers. Otherwise apply the numeric threshold. Some numeric evidence below threshold gives Undetermined with review. Remaining columns default to Text/Category. Mixed formats, non-finite values and ambiguous notation are disclosed for review. ISO recognition does not establish ordering, unit, timezone consistency or suitability for interpolation. No name determines a scientific range.
+
+### D13 · Configuration, invalidation and local transport
+
+[Configuration](../sdqc/config.py) binds approved types, effective markers, decimal, measurement rules and notes, optional axis and exact required names to the source digest and dialect. Column order is retained, unordered marker and required sets are sorted for deterministic hashing. Measurements are opt-in. Q3 and Q6 reject missing requirements and inconsistent or incomplete ranges. No rule is evaluated yet.
+
+[Session](../sdqc/session.py) is owned by one Streamlit session. Every replacement starts a new generation even if bytes match. A dialect change invalidates the table and its downstream profile and settings. Interpretation changes reprofile. Changed or rejected settings discard previous output references. Widget keys include the generation and structure version. No shared cache holds private data. The actual result-version check and export controls remain future work.
+
+[Local configuration](../.streamlit/config.toml) binds loopback, disables telemetry, hides preview export controls and sets the disconnected-session TTL to zero. The transport allows 20 MiB for framing. Q1 enforces the exact decimal file limit separately. Streamlit 1.68.0 uses the installed Starlette 1.10.0 multipart parser. Before exposing uploads, the app sets the parser's process-wide memory threshold to the transport cap plus 1 MiB for framing. This avoids its smaller temporary-file rollover threshold. Recheck this integration when upgrading dependencies. There is no guarantee of instantaneous memory erasure, OS-level audit or protection from others with access to the same computer.
+
 ## D10 · Private continuous publication · 15 December 2026
 
 M1 approved. The owner authorizes the [standing workflow](../AGENTS.md) for each explicitly approved milestone on private `Eng-Khairalah/scientific-data-quality-checker`, branch `main`. Review, test, check scope and privacy, stage and inspect, commit in English, immediately push each independent change and verify the remote SHA. This preserves reviewable history and separates local work from publication evidence. Keep unpublished commits on failure, disclose and reconcile without rewriting history. No global settings, watcher, background service or automatic milestone advancement. Historical restrictions below describe earlier approvals.
