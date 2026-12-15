@@ -1,5 +1,9 @@
 # SDQC implementation status
 
+## M1 approved · M2 authorized · 15 December 2026
+
+M1 baseline `add2e66` passed all 12 foundation tests and was verified on the private [origin](https://github.com/Eng-Khairalah/scientific-data-quality-checker) with `main` tracking `origin/main`. The owner now requires the [continuous Git workflow](../AGENTS.md) for all agents. Review and test each scoped change, inspect the staged diff, commit, push immediately and verify the remote SHA. Preserve local commits on failure, disclose blockers and reconcile safely. Do not force-push, automate background commits or advance to another milestone. Earlier handoffs are historical.
+
 ## Current handoff · 15 December 2026 · M1 COMPLETE
 
 The owner approved M0 and resolved Q1–Q6. M1 delivers a runnable local sample browser, project environment, pinned dependencies, module boundaries, four synthetic CSVs, expected outcomes and foundation tests. **Stopped for owner review. M2 has not started.** The engineering history below is the original M0 snapshot. Its pending approvals, setup state and proposed Q4 interpretation have been superseded.

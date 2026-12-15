@@ -1,5 +1,19 @@
 # SDQC — Engineering Master Prompt
 
+## Standing Git policy for all agents
+
+The owner authorizes continuous commits and pushes for the **currently approved milestone only** to the private [Eng-Khairalah/scientific-data-quality-checker](https://github.com/Eng-Khairalah/scientific-data-quality-checker) repository (`origin`, `main`). This supersedes earlier per-push restrictions. Keep the repository private. A new destination, public visibility or another milestone needs explicit authorization.
+
+1. After each coherent, independent change review the working-tree diff and untracked files. Run the relevant automated tests. Check for unintended content, secrets, sensitive paths, private or uploaded data and generated artifacts.
+2. Stage only this change and its associated tests where practical. Review the staged diff, names and whitespace before committing. Never include secrets or private artifacts.
+3. Make a focused English Conventional Commit using `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `perf` or `style`. Avoid broken intermediate commits, trivial churn and unrelated batches.
+4. Immediately push each commit to the confirmed private origin. Verify the remote branch SHA equals the local commit before continuing. Do not defer publication to milestone end. Record local commits and verified publication separately.
+5. On failure keep the local commit, report the actual failure, resolve authorized connectivity or authentication issues and reconcile remote work safely before resuming publication. Never force-push or rewrite remote history. Never change global Git settings, install watchers or run background commit services.
+
+Stop at the requested milestone for owner review. Keep one active editor. This policy applies equally to Codex, Antigravity and future agents.
+
+Earlier publication conditions below are satisfied for this private target and authorized milestone work. Historical instructions about the initial M0 run remain starter guidance.
+
 **Target agents:** Codex and Antigravity (or another repository-aware coding agent)  
 **Specification:** `docs/SRS.md`, version 1.0  
 **Execution strategy:** Milestone-based implementation, evidence-driven verification, one active coding agent at a time.

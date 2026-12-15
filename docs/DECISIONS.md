@@ -1,5 +1,9 @@
 # SDQC technical decisions
 
+## D10 · Private continuous publication · 15 December 2026
+
+M1 approved. The owner authorizes the [standing workflow](../AGENTS.md) for each explicitly approved milestone on private `Eng-Khairalah/scientific-data-quality-checker`, branch `main`. Review, test, check scope and privacy, stage and inspect, commit in English, immediately push each independent change and verify the remote SHA. This preserves reviewable history and separates local work from publication evidence. Keep unpublished commits on failure, disclose and reconcile without rewriting history. No global settings, watcher, background service or automatic milestone advancement. Historical restrictions below describe earlier approvals.
+
 ## Current record · M1 · 15 December 2026
 
 The owner approved M0 and authorized M1 only. These six decisions supersede the options in the historical M0 review table, including its proposed treatment of unevaluated readings. The SRS is unchanged. M1 records the decisions and supplies examples. Enforcement and scientific verification belong to the indicated future milestones.
