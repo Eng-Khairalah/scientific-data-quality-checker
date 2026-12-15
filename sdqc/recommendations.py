@@ -1,14 +1,16 @@
 """Read-only recommendations for a specific completed analysis."""
 
+from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from heapq import merge
 from enum import StrEnum
 from fractions import Fraction
 from math import isfinite
 from hashlib import sha256
 import json
 
-from .axis import Axis
+from .axis import Axis, prepare_axis
 from .models import (
     ENGINE_VERSION, AnalysisResult, Evaluation, InputError, MeasurementSeries,
     QualityIssue, Status,
@@ -253,3 +255,126 @@ def _interpolate(
     exact = Fraction(left) + (Fraction(right) - Fraction(left)) * weight
     value, reason = _candidate(exact, series, analysis.config.columns[index].options)
     return _Estimate(value, evidence, reason)
+
+
+_REVIEW = "Review the original record, units and measurement source before using this observation."
+
+
+def _advice(
+    config: RecommendationConfig, issue: QualityIssue, method: RecommendationMethod,
+    attempt: _Estimate, limitation: str = "",
+) -> Recommendation:
+    estimated = attempt.value is not None
+    review = method is RecommendationMethod.REVIEW
+    kind = (RecommendationKind.ESTIMATE if estimated else
+            RecommendationKind.REVIEW if review else RecommendationKind.ABSTAIN)
+    if issue.category is Status.NEEDS_REVIEW:
+        rationale = ("Check the original reading, instrument, calibration, documented units, "
+                     "transcription and applied criterion. Consider a genuine scientific event.")
+        limitation = "A flag alone does not establish an error or justify a replacement."
+    elif estimated and method is RecommendationMethod.MEDIAN:
+        rationale = "Median of eligible observations in this measurement column."
+        limitation = "Assumes a representative center. Trends and local variation may be lost."
+    elif estimated:
+        rationale = "Linear interpolation between the two immediately adjacent observations."
+    else:
+        rationale = _REVIEW
+        limitation = "No supported alternative for this observation."
+    return Recommendation(
+        config, issue.row_number, issue.column, issue.raw, issue, kind, method,
+        attempt.value, rationale, limitation, attempt.evidence, attempt.reason or None,
+    )
+
+
+def _issue_notes(
+    config: RecommendationConfig, indexes: dict[str, int],
+) -> Iterator[Recommendation]:
+    analysis = config.analysis
+    selected = set(config.columns)
+    medians: dict[int, _Estimate] = {}
+    axis = None
+    for issue in analysis.issues():
+        index = indexes[issue.column]
+        column = analysis.columns[index]
+        options = analysis.config.columns[index].options
+        method = config.method
+        limitation = ""
+        if issue.category is Status.NEEDS_REVIEW:
+            method = RecommendationMethod.REVIEW
+            c = column.series.criterion
+            attempt = _Estimate(None, f"{c.method.value} inclusive range [{c.lower}, {c.upper}].",
+                                "Suspicious readings require source review.")
+        elif issue.column not in selected:
+            method = RecommendationMethod.REVIEW
+            reason = ("Only approved measurements can be estimated." if column.series is None
+                      else "Estimation is disabled for this measurement.")
+            attempt = _Estimate(None, issue.reason, reason)
+        elif method is RecommendationMethod.LINEAR:
+            if axis is None:
+                axis = prepare_axis(analysis)
+            attempt = _interpolate(analysis, issue, index, axis)
+            limitation = f"Assumes local linear change on the approved axis ({axis.basis})."
+        else:
+            if issue.category is Status.INVALID:
+                # Only plain nonnumeric text is a median target. Never guess a
+                # malformed number, a unit conversion or a non-finite reading.
+                kind, _ = number(issue.raw, options.decimal)
+                if kind is not NumberKind.TEXT or any(ch.isdigit() for ch in issue.raw):
+                    yield _advice(config, issue, method, _Estimate(
+                        None, issue.reason,
+                        "Non-finite or ambiguous numeric input requires source review.",
+                    ))
+                    continue
+            if index not in medians:
+                medians[index] = _median(column.series, options)
+            attempt = medians[index]
+        yield _advice(config, issue, method, attempt, limitation)
+
+
+def _validate_snapshot(analysis: AnalysisResult, config: RecommendationConfig) -> None:
+    if (not isinstance(config, RecommendationConfig) or config.analysis is not analysis
+            or replace(config).fingerprint != config.fingerprint):
+        raise InputError("Recommendation settings changed. Review the current analysis.")
+    data = analysis.dataset
+    analysis.config.validate_for(data, analysis.profiles)
+    if (analysis.engine_version != ENGINE_VERSION
+            or analysis.config.fingerprint != analysis.config_fingerprint
+            or tuple(c.name for c in analysis.columns) != data.headers
+            or (analysis.metrics.total_rows, analysis.metrics.total_columns) != data.shape
+            or analysis.metrics.measurements != analysis.config.measurements
+            or len(analysis.rows) != len(data.rows)
+            or any(row.row_number != n for n, row in enumerate(analysis.rows, 1))):
+        raise InputError("The analysis snapshot is inconsistent. Run analysis again.")
+    for column, setting in zip(analysis.columns, analysis.config.columns):
+        series = column.series
+        if ((series is None) != (setting.rule is None) or series is not None and (
+            len(series.values) != len(data.rows) or len(series.states) != len(data.rows)
+            or series.criterion.method != setting.rule.mode
+        )):
+            raise InputError("Measurement evidence is incomplete. Run analysis again.")
+
+
+def generate_recommendations(
+    analysis: AnalysisResult, config: RecommendationConfig | None = None,
+) -> RecommendationResult:
+    """Generate one issue note per issue plus independent optional formatting notes."""
+    if not isinstance(analysis, AnalysisResult):
+        raise InputError("Run analysis before generating recommendations.")
+    if config is None:
+        config = RecommendationConfig(analysis)
+    _validate_snapshot(analysis, config)
+    indexes = {name: i for i, name in enumerate(analysis.dataset.headers)}
+    # Both streams already follow logical record and header order. Stable merge
+    # keeps issue guidance first when a flagged reading also has whitespace.
+    notes = tuple(merge(
+        _issue_notes(config, indexes), _formatting_notes(config),
+        key=lambda note: (note.row_number, indexes[note.column]),
+    ))
+    counts = Counter(n.kind for n in notes)
+    summary = RecommendationSummary(
+        counts[RecommendationKind.FORMAT], counts[RecommendationKind.ESTIMATE],
+        counts[RecommendationKind.REVIEW], counts[RecommendationKind.ABSTAIN],
+    )
+    if summary.total - summary.formatting != analysis.metrics.total_issues:
+        raise InputError("Issue references disagree. Run analysis again.")
+    return RecommendationResult(config, notes, summary)
