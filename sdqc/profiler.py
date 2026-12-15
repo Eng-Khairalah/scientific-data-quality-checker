@@ -40,17 +40,16 @@ class ColumnProfile:
         return self.finite / self.present if self.present else None
 
 
-def _temporal(token: str) -> bool:
+def parse_temporal(token: str) -> datetime | time | None:
+    """Recognize ISO dates, timestamps and clock times without guessing a locale."""
     try:
         if re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}(?:$|[T ])", token):
-            datetime.fromisoformat(token)
+            return datetime.fromisoformat(token)
         elif re.match(r"^[0-9]{2}:[0-9]{2}", token):
-            time.fromisoformat(token)
-        else:
-            return False
-        return True
+            return time.fromisoformat(token)
     except ValueError:
-        return False
+        return None
+    return None
 
 
 def _profile(data: Dataset, index: int, opts: ReadingOptions) -> ColumnProfile:
@@ -77,7 +76,7 @@ def _profile(data: Dataset, index: int, opts: ReadingOptions) -> ColumnProfile:
             if width <= SAFE_INTEGER_DIGITS:
                 finite += 1
                 continue
-        if not integer and _temporal(token):
+        if not integer and parse_temporal(token) is not None:
             temporal += 1
             continue
         kind, _ = number(token, opts.decimal)

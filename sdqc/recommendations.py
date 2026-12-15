@@ -8,6 +8,7 @@ from math import isfinite
 from hashlib import sha256
 import json
 
+from .axis import Axis
 from .models import (
     ENGINE_VERSION, AnalysisResult, Evaluation, InputError, MeasurementSeries,
     QualityIssue, Status,
@@ -221,3 +222,34 @@ def _median(series: MeasurementSeries, options: ReadingOptions) -> _Estimate:
         exact = (Fraction(donors[middle - 1]) + exact) / 2
     value, reason = _candidate(exact, series, options)
     return _Estimate(value, MedianEvidence(n, value), reason)
+
+
+def _interpolate(
+    analysis: AnalysisResult, issue: QualityIssue, index: int, axis: Axis,
+) -> _Estimate:
+    """Only a single missing reading bracketed by two adjacent observations."""
+    if issue.category is not Status.MISSING:
+        return _Estimate(None, "Only missing values qualify.",
+                         "Interpolation cannot replace invalid or suspicious readings.")
+    if axis.reason:
+        return _Estimate(None, "Entire axis checked in original order.", axis.reason)
+    i = issue.row_number - 1
+    if i <= 0 or i >= len(analysis.rows) - 1:
+        return _Estimate(None, "Endpoint gap.", "Extrapolation at an endpoint is not allowed.")
+    series = analysis.columns[index].series
+    if series is None or not series.eligible(i) or not series.eligible(i + 2):
+        return _Estimate(None, "Only immediately adjacent observed readings qualify.",
+                         "Both neighbors must be finite, evaluated and unflagged. "
+                         "Consecutive gaps cannot be interpolated.")
+    left, right = series.values[i - 1], series.values[i + 1]
+    rows = analysis.dataset.rows
+    evidence = InterpolationEvidence(
+        analysis.dataset.headers[axis.index], rows[i][axis.index],
+        Anchor(i, rows[i - 1][axis.index], left),
+        Anchor(i + 2, rows[i + 1][axis.index], right),
+    )
+    x1, x, x2 = map(Fraction, axis.positions[i - 1:i + 2])
+    weight = (x - x1) / (x2 - x1)
+    exact = Fraction(left) + (Fraction(right) - Fraction(left)) * weight
+    value, reason = _candidate(exact, series, analysis.config.columns[index].options)
+    return _Estimate(value, evidence, reason)
