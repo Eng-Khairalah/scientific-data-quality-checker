@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from review_ui import review_settings
 from sdqc.models import MAX_BYTES, Dataset, InputError
 from sdqc.session import Session
 
@@ -118,7 +119,7 @@ def parse_source(state: Session) -> Dataset:
 
 def main() -> None:
     st.set_page_config(page_title="Scientific Data Quality Checker", layout="wide")
-    st.caption("SDQC  /  M2 · CSV intake  /  M1 sample library")
+    st.caption("SDQC  /  M2 · CSV intake and profiling  /  M1 sample library")
     st.title("Scientific Data Quality Checker")
     st.write("Inspect the structure of a scientific CSV locally. Original values stay unchanged.")
     st.info("Quality analysis, recommendations and result exports are not available yet.")
@@ -127,7 +128,9 @@ def main() -> None:
     state = st.session_state.session
     try:
         if select_source(state):
-            parse_source(state)
+            data = parse_source(state)
+            if data.rows:
+                review_settings(state, data)
     except InputError as error:
         state.invalidate()
         st.error("Review your settings or choose another file.")
