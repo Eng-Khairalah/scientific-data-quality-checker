@@ -3,7 +3,8 @@
 import streamlit as st
 from starlette.formparsers import MultiPartParser
 
-from analysis_ui import analysis_panel, overview, issues_panel, statistics_panel
+from analysis_ui import analysis_panel, overview, statistics_panel
+from issues_ui import issues_panel
 from intake_ui import parse_source, select_source
 from workspace_ui import navigation, show_state
 from recommendation_ui import recommendation_panel
@@ -56,7 +57,7 @@ def workspace(state: Session) -> None:
         with summary:
             overview(result, visible=summary.open)
         with issues:
-            issues_panel(result)
+            issues_panel(result, visible=issues.open, revision=state.revision)
         with stats:
             statistics_panel(result)
         with charts:

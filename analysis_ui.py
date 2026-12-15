@@ -1,15 +1,11 @@
 """Small read-only Streamlit view over a completed analysis."""
 
-from itertools import islice
-
 import streamlit as st
 
 from sdqc.models import AnalysisResult
 from sdqc.session import Session
 from sdqc.visualization import column_issues, row_distribution
 from chart_ui import criterion_range, display_figure
-
-PREVIEW = 10
 
 
 def _number(value: float | None) -> str:
@@ -107,26 +103,6 @@ def overview(result: AnalysisResult, *, visible: bool) -> None:
         } for c in result.columns if c.series], hide_index=True, width="stretch")
     for note in result.limitations:
         st.text(note)
-
-
-def issues_panel(result: AnalysisResult) -> None:
-    st.header("Quality Issues")
-    m = result.metrics
-    st.markdown("**Review individual records**")
-    st.caption(f"First {min(PREVIEW, m.total_rows)} of {m.total_rows} records in source order.")
-    st.dataframe([
-        {"Record": row.row_number, "Primary status": row.status.value,
-         "Issues": len(row.issues)} for row in result.rows[:PREVIEW]
-    ], hide_index=True, width="stretch")
-    if m.total_issues:
-        st.caption(f"First {min(PREVIEW, m.total_issues)} of {m.total_issues} cell issues.")
-        st.dataframe([
-            {"Record": i.row_number, "Column": i.column, "Original value": i.raw,
-             "Category": i.category.value, "Rule": i.rule, "Reason": i.reason}
-            for i in islice(result.issues(), PREVIEW)
-        ], hide_index=True, width="stretch")
-    else:
-        st.caption("No issues detected under these settings.")
 
 
 def analysis_panel(state: Session) -> None:
