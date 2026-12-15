@@ -1,8 +1,12 @@
-"""M1 entry point for browsing the bundled synthetic CSVs."""
+"""Local CSV intake and researcher review. All private state is session-local."""
 
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
+
+from sdqc.models import MAX_BYTES, Dataset, InputError
+from sdqc.session import Session
 
 SAMPLE_DIR = Path(__file__).resolve().parent / "data" / "samples"
 SAMPLES = {
@@ -29,21 +33,31 @@ SAMPLES = {
 }
 
 
-def main() -> None:
-    st.set_page_config(page_title="Scientific Data Quality Checker", layout="centered")
-    st.caption("SDQC  /  M1 · Project foundation")
-    st.title("Scientific Data Quality Checker")
-    st.write(
-        "Explore synthetic CSV files for a local tool that will help researchers "
-        "review data quality while preserving original measurements."
+def select_source(state: Session) -> bool:
+    mode = st.radio(
+        "Data source", ["Synthetic samples", "Upload CSV"], horizontal=True,
+        key="source_mode", on_change=state.clear,
     )
-    st.info(
-        "This build offers sample files only. Uploads, analysis, recommendations "
-        "and reports are not available yet."
-    )
+    if mode == "Upload CSV":
+        st.caption("One UTF-8 CSV · 20,000,000 bytes · 100,000 records · 100 columns")
+        upload = st.file_uploader(
+            "Choose a CSV file", type=["csv"], max_upload_size=20,
+            key="upload", on_change=state.clear,
+        )
+        if upload is None:
+            st.info("Choose a file to see its structure or switch to synthetic samples.")
+            return False
+        if upload.size > MAX_BYTES:
+            state.clear()
+            raise InputError("File exceeds 20,000,000 bytes. Choose a smaller CSV.")
+        if state.source is None:
+            state.replace(upload.name, upload.getvalue())
+        st.text(upload.name)
+        return True
 
-    st.subheader("Synthetic samples")
-    selection = st.selectbox("Choose a dataset", list(SAMPLES))
+    selection = st.selectbox(
+        "Choose a dataset", list(SAMPLES), key="sample", on_change=state.clear,
+    )
     filename, description = SAMPLES[selection]
     st.write(description)
     try:
@@ -51,26 +65,73 @@ def main() -> None:
         guide = (SAMPLE_DIR / "README.md").read_bytes()
         source = raw.decode("utf-8")
     except (OSError, UnicodeDecodeError):
-        st.error(
-            "Could not read this sample. Select another dataset or restore "
-            "the bundled CSV files and sample guide."
-        )
-        return
-
+        state.clear()
+        raise InputError("Restore the bundled sample files and guide or switch to upload.") from None
+    if state.source is None or state.source.name != filename or state.source.raw != raw:
+        state.replace(filename, raw)
     st.caption(filename)
-    st.code(source, language="text", line_numbers=False)
-    st.download_button(
-        "Download sample CSV", raw, file_name=filename, mime="text/csv", type="primary"
-    )
-    with st.expander("Sample settings and expected outcomes"):
+    with st.expander("Original sample and field guide"):
+        st.code(source, language="text", line_numbers=False)
+        st.download_button(
+            "Download sample CSV", raw, file_name=filename, mime="text/csv", type="primary"
+        )
         st.write(
-            "The Markdown guide covers all four datasets. It contains hand-calculated "
-            "expectations for future tests. No analysis has been run here."
+            "The guide includes hand-calculated expectations for future tests. "
+            "No quality analysis has been run here."
         )
         st.download_button(
             "Download sample guide", guide,
             file_name="SDQC-sample-guide.md", mime="text/markdown",
         )
+    return True
+
+
+def parse_source(state: Session) -> Dataset:
+    st.caption(f"{state.source.size:,} bytes · SHA-256 {state.source.fingerprint}")
+    delimiters = {"Auto": None, "Comma": ",", "Semicolon": ";", "Tab": "\t"}
+    encodings = {"Auto": None, "UTF-8": "utf-8", "UTF-8 with BOM": "utf-8-sig"}
+    left, right = st.columns(2)
+    delimiter = left.selectbox("Delimiter", list(delimiters), key=f"d-{state.generation}")
+    encoding = right.selectbox("Encoding", list(encodings), key=f"e-{state.generation}")
+    data = state.parse(delimiters[delimiter], encodings[encoding])
+    actual = next(label for label, sep in delimiters.items() if sep == data.delimiter)
+    rows, cols = data.shape
+    st.subheader("Original data")
+    st.caption(f"{rows:,} records · {cols} columns · {actual} · {data.encoding}")
+    if not rows:
+        st.warning("Header only. No observations to profile. Choose a CSV with data records.")
+        st.text(" | ".join(data.headers))
+        return data
+
+    preview = data.preview()
+    label = "Record"
+    while label in data.headers:
+        label += " #"
+    table = pd.DataFrame(
+        preview, columns=data.headers, dtype=object,
+        index=pd.RangeIndex(1, len(preview) + 1, name=label),
+    )
+    st.dataframe(table, hide_index=False, width="stretch")
+    st.caption(f"First {len(preview)} logical records. Values are displayed as text.")
+    return data
+
+
+def main() -> None:
+    st.set_page_config(page_title="Scientific Data Quality Checker", layout="wide")
+    st.caption("SDQC  /  M2 · CSV intake  /  M1 sample library")
+    st.title("Scientific Data Quality Checker")
+    st.write("Inspect the structure of a scientific CSV locally. Original values stay unchanged.")
+    st.info("Quality analysis, recommendations and result exports are not available yet.")
+    if "session" not in st.session_state:
+        st.session_state.session = Session()
+    state = st.session_state.session
+    try:
+        if select_source(state):
+            parse_source(state)
+    except InputError as error:
+        state.invalidate()
+        st.error("Review your settings or choose another file.")
+        st.text(str(error))
 
 
 if __name__ == "__main__":
