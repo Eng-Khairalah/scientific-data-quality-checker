@@ -91,3 +91,29 @@ def test_reject_foreign_settings_wrong_source_version_and_incomplete_snapshot(ob
     object.__setattr__(cfg, "formatting", False)
     with pytest.raises(InputError):
         generate_recommendations(a, cfg)
+
+
+def test_changed_manual_limits_in_a_reconstructed_config_require_reanalysis(observed):
+    a = observed("y\n1\n2\n3\n4\n5\nNULL")
+    revised = replace(a.config.columns[0], rule=Rule(Mode.MANUAL, 10, 20))
+    inconsistent = replace(a, config=replace(a.config, columns=(revised,)))
+    with pytest.raises(InputError, match="criterion"):
+        generate(inconsistent, Method.MEDIAN)
+
+
+@pytest.mark.parametrize("fault", ["wrong_column", "raw", "row", "duplicate", "criterion"])
+def test_reject_detached_issue_coordinates_or_evidence(observed, fault):
+    a = observed("y\n101\n2")
+    first, second = a.rows
+    original, = first.issues
+    bad = {
+        "wrong_column": replace(original, column="z"),
+        "raw": replace(original, raw="copy"),
+        "row": replace(original, row_number=2),
+        "duplicate": original,
+        "criterion": replace(original, criterion=None),
+    }[fault]
+    issues = (original, bad) if fault == "duplicate" else (bad,)
+    inconsistent = replace(a, rows=(replace(first, issues=issues), second))
+    with pytest.raises(InputError):
+        generate_recommendations(inconsistent)

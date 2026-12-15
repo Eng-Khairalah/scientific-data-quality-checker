@@ -11,6 +11,7 @@ from hashlib import sha256
 import json
 
 from .axis import Axis, prepare_axis
+from .config import Mode
 from .models import (
     ENGINE_VERSION, AnalysisResult, Evaluation, InputError, MeasurementSeries,
     QualityIssue, Status,
@@ -286,6 +287,29 @@ def _advice(
     )
 
 
+def _checked_issues(
+    analysis: AnalysisResult, indexes: dict[str, int],
+) -> Iterator[QualityIssue]:
+    """Reject detached or duplicated issue evidence without reclassifying cells."""
+    for row, raw in zip(analysis.rows, analysis.dataset.rows, strict=True):
+        previous = -1
+        for issue in row.issues:
+            index = indexes.get(issue.column, -1)
+            if (index <= previous or issue.row_number != row.row_number
+                    or raw[index] != issue.raw or not isinstance(issue.category, Status)):
+                raise InputError("Issue coordinates disagree with the source. Run analysis again.")
+            previous = index
+            series = analysis.columns[index].series
+            if issue.category is Status.NEEDS_REVIEW:
+                if (series is None or issue.criterion != series.criterion
+                        or series.states[row.row_number - 1] is not Evaluation.FLAGGED):
+                    raise InputError("Outlier evidence is inconsistent. Run analysis again.")
+            elif ((series is None and issue.category is Status.INVALID)
+                  or (series is not None and series.values[row.row_number - 1] is not None)):
+                raise InputError("Issue evidence conflicts with the measurement. Run analysis again.")
+            yield issue
+
+
 def _issue_notes(
     config: RecommendationConfig, indexes: dict[str, int],
 ) -> Iterator[Recommendation]:
@@ -293,7 +317,7 @@ def _issue_notes(
     selected = set(config.columns)
     medians: dict[int, _Estimate] = {}
     axis = None
-    for issue in analysis.issues():
+    for issue in _checked_issues(analysis, indexes):
         index = indexes[issue.column]
         column = analysis.columns[index]
         options = analysis.config.columns[index].options
@@ -352,6 +376,10 @@ def _validate_snapshot(analysis: AnalysisResult, config: RecommendationConfig) -
             or series.criterion.method != setting.rule.mode
         )):
             raise InputError("Measurement evidence is incomplete. Run analysis again.")
+        if series is not None and setting.rule.mode is Mode.MANUAL:
+            rule, criterion = setting.rule, series.criterion
+            if (rule.lower, rule.upper, rule.note) != (criterion.lower, criterion.upper, criterion.note):
+                raise InputError("The manual criterion has changed. Run analysis again.")
 
 
 def generate_recommendations(
