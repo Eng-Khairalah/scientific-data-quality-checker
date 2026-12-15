@@ -3,9 +3,10 @@
 from dataclasses import dataclass, field
 from typing import Mapping
 
+from .analyzer import analyze
 from .config import AnalysisConfig, build_config
 from .loader import parse_csv
-from .models import Dataset, InputError, Source
+from .models import ENGINE_VERSION, AnalysisResult, Dataset, InputError, Source
 from .profiler import ColumnProfile, profile_dataset
 from .validator import ReadingOptions
 
@@ -19,30 +20,70 @@ class Session:
     dataset: Dataset | None = None
     profiles: tuple[ColumnProfile, ...] = ()
     config: AnalysisConfig | None = None
-    # Reserved references only. No result producer exists in M2.
-    analysis: object | None = None
+    analysis: AnalysisResult | None = None
+    _completed: tuple[int, int, AnalysisResult] | None = field(default=None, init=False)
     recommendations: object | None = None
     report: object | None = None
     stale: bool = False
     _parse_key: tuple | None = field(default=None, init=False)
     _profile_key: tuple | None = field(default=None, init=False)
 
+    def _matches(self, result: AnalysisResult) -> bool:
+        return (
+            self.dataset is not None and self.config is not None
+            and result.dataset is self.dataset and self.source is self.dataset.source
+            and result.config is self.config and result.profiles is self.profiles
+            and result.dataset_fingerprint == self.source.fingerprint
+            and result.config_fingerprint == self.config.fingerprint
+            and result.engine_version == ENGINE_VERSION
+        )
+
+    @property
+    def current_analysis(self) -> AnalysisResult | None:
+        """Expose only the exact completion accepted by this session revision."""
+        if self.stale or self._completed is None:
+            return None
+        generation, revision, result = self._completed
+        if (generation == self.generation and revision == self.revision
+                and result is self.analysis and self._matches(result)):
+            return result
+        return None
+
     @property
     def analysis_available(self) -> bool:
-        return self.config is not None and self.analysis is not None and not self.stale
+        return self.current_analysis is not None
 
     @property
     def can_export(self) -> bool:
         return self.analysis_available and self.report is not None
 
-    def invalidate(self) -> None:
-        """Discard outputs even for a draft that fails validation."""
+    def _discard_outputs(self) -> None:
         self.stale |= any(x is not None for x in (
             self.analysis, self.recommendations, self.report,
         ))
         self.analysis = self.recommendations = self.report = None
-        self.config = None
+        self._completed = None
         self.revision += 1
+
+    def invalidate(self) -> None:
+        """Discard outputs even for a draft that fails validation."""
+        self._discard_outputs()
+        self.config = None
+
+    def run_analysis(self) -> AnalysisResult:
+        """Clear old results before starting. Never accept a superseded run."""
+        self._discard_outputs()
+        if self.config is None or self.dataset is None:
+            raise InputError("Choose a file and confirm the settings before analysis.")
+        generation, revision = self.generation, self.revision
+        result = analyze(self.dataset, self.config, profiles=self.profiles)
+        if ((generation, revision) != (self.generation, self.revision)
+                or not self._matches(result)):
+            raise InputError("File or settings changed. Review them and run analysis again.")
+        self._completed = (generation, revision, result)
+        self.analysis = result
+        self.stale = False
+        return result
 
     def reset_profile(self) -> None:
         self.invalidate()
@@ -98,7 +139,7 @@ class Session:
         except InputError:
             self.invalidate()
             raise
-        if candidate != self.config:
+        if self.config is None or candidate.fingerprint != self.config.fingerprint:
             self.invalidate()
             self.config = candidate
         return self.config
