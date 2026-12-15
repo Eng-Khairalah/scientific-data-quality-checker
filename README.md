@@ -1,6 +1,6 @@
 # Scientific Data Quality Checker
 
-**M3 · Quality and statistics engine.** Review a local CSV, approve measurement columns and run a read-only quality check. The result includes cell issues, row classifications, both statistical groups, coverage and the actual outlier criteria. Recommendations, charts, full filtering and result exports remain pending.
+**M4 · Independent correction recommendations.** Review a local CSV, approve measurements and run the quality and statistics engine. Generate separate, read-only recommendations without modifying any measurement. Numeric estimates are off by default. Charts, final dashboard filters and result exports remain pending.
 
 ## Windows setup
 
@@ -46,6 +46,21 @@ Do not use a public deployment for private research data. Run from the repositor
 - **All finite** includes flagged and unevaluated measurements. **Evaluated and unflagged** includes only readings screened and within bounds. An empty group has count 0 and N/A statistics. Another measurement's issue never removes an eligible cell.
 - To reproduce SRS §7.2 choose the reference sample, override `Signal` to Numeric, select only `Signal` as a measurement, choose `Time` as the axis and set Manual bounds to 0 and 100. Run analysis. Expect one issue of each type, three affected records, and means 222.05 and 24.1. Switch to Automatic IQR and repeat to see why two readings cannot support the criterion.
 
+## Correction Recommendations
+
+After **Run Analysis**, use the separate **Correction Recommendations** section.
+
+1. Leave **Estimation method** on **Disabled** and select **Generate Recommendations** for source review and optional whitespace notes. The reference example above produces three source reviews and no estimates.
+2. For an optional estimate select **Median** or **Linear interpolation** and explicitly choose the measurements. One method applies to the selected measurements for that generation. Other columns receive review guidance only. Generate again after changing any recommendation setting.
+3. Filter by issue type and method. Browse up to 50 notes per page and select a note to inspect its original text, rationale, evidence and limitations. You can copy an alternative manually. No change is applied or included in statistics.
+4. Use **Run Analysis** again to refresh the analysis and reset estimation to Disabled. Changing recommendation settings alone clears old notes and retains the current analysis.
+
+Median needs at least five finite, evaluated, unflagged observations from the same measurement. It can address missing values or plain nonnumeric text. Linear interpolation needs a strictly increasing approved numeric or ISO date/time axis and two eligible immediate neighbors around one missing cell. No extrapolation or filling consecutive gaps. Suspect readings warrant review. The engine never estimates an outlier. An estimate is **not an observed measurement**. Check the scientific assumptions before using it.
+
+For a quick walkthrough choose **Environmental observations**, select only `AirTemp_C` and the `ObservedAt` axis, leave Automatic IQR enabled and run analysis. With estimation disabled expect three source reviews. Choose Median for `AirTemp_C` to see 13 for the missing and text entries. Switch to Linear interpolation for the same column to see 12.5 for the gap only. The reading 32 remains under review.
+
+For controlled numeric and time examples use **Upload CSV** with the [M4 synthetic fixture](data/samples/recommendation_examples.csv) and follow the [expected results](data/samples/M4_FIXTURES.md).
+
 ## Synthetic samples
 
 Expand **Original sample and field guide** to see the original CSV and download the file or its Markdown guide.
@@ -73,4 +88,4 @@ With the application running, use another terminal in the same folder for the tw
 .\.venv\Scripts\python.exe scripts/check_local.py
 ```
 
-The M3 suite covers the engine, four scientific samples, session invalidation and local review alongside the unchanged earlier checks. See [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.
+The M4 suite covers the recommendation engine, scientific fixtures, lifecycle and UI alongside the unchanged M1–M3 tests. See [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.

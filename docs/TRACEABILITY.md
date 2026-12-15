@@ -1,5 +1,20 @@
 # SDQC requirements and verification matrix
 
+## Current coverage · M4 · 15 December 2026
+
+The [M4 report](M4_VERIFICATION_REPORT.md) supplements M3. All 225 earlier tests are retained. No historical SRS matrix rows have been rewritten.
+
+| Scope | Implementation and evidence | Acceptance |
+|---|---|---|
+| Marker clarification · FR-04, FR-06, FR-08, BR-02–BR-03, T03–T04 | `validator.py`, `profiler.py`, `config.py`, `review_ui.py` and `test_sentinels.py`. UI removal test in `test_recommendation_ui.py`. Explicit column only, exact negative spelling, zero protection and preserved raw cells. | Passed within M4 |
+| Independent notes · FR-16–FR-17, T10 | `recommendations.py` with `test_recommendation_config.py`, `test_formatting.py`, `test_recommendations.py`. One issue response, deterministic whitespace notes, opt-in settings, source review and explained abstention. | Core passed |
+| Scientific prerequisites · BR-06, FR-17, T11 | `axis.py`, `recommendations.py`, `test_median.py` and `test_interpolation.py`. Donor threshold, eligibility, ordering, precision and candidate guards. | Core passed |
+| Separation · FR-18, T10 | `recommendation_ui.py` and `test_recommendation_ui.py`. Independent counts, filters, paginated detail, copyable alternatives and explicit estimate labels. UI tested with live environmental and SRS flows. | M4 passed. M5 integration and M6 export separation pending |
+| Lifecycle and errors · FR-07, FR-21, T13 | `session.py` and `test_recommendation_session.py`. Reject stale, failed, changed or cross-session completions. Preserve analysis on recommendation-only changes. | Analysis and recommendations passed. M6 download checks pending |
+| Integrity · BR-01, BR-07, NFR-01–NFR-02, NFR-11, T14 | `test_recommendation_fixtures.py` checks all five inputs, repeat generation, ordered cells, SHA-256 and unchanged analysis including classifications, statistics and criteria. | Core passed. M6 output checks pending |
+| Quality attributes · NFR-03–NFR-10, T15 | Local-only core, earlier limits and configuration retained. Preliminary recommendation timing and allocation evidence. | Partial. Formal performance, stress, privacy, platform and accessibility checks pending |
+| Later work · FR-13–FR-15, FR-19–FR-20, T07, T09, T12, T16 | M3 core and limited M4 review only. | M5 dashboard and charts, M6 exports and M7 release verification pending |
+
 ## Current coverage · M3 · 15 December 2026
 
 This section supersedes status labels in the preserved earlier records. [M3 evidence](M3_VERIFICATION_REPORT.md) covers 225 tests including all 106 earlier checks. The original SRS rows below retain the planned release scope.

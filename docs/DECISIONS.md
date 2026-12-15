@@ -1,5 +1,26 @@
 # SDQC technical decisions
 
+## M4 recommendation decisions · 15 December 2026
+
+M3 approved subject to D17 below. D10–D16 and Q1–Q6 continue to apply with that marker clarification. Later release checks remain in [traceability](TRACEABILITY.md).
+
+### D18 · Independent recommendation identity and ordering
+
+[RecommendationConfig](../sdqc/recommendations.py) binds the exact completed AnalysisResult, method, ordered measurement selection and formatting flag. Estimation is disabled until one method and explicit columns are selected. The version `0.4.0` recommendation digest includes the analysis engine version, source and effective config digests and recommendation settings. Stable note identity combines this digest, logical row number, original column name and kind. A recommendation keeps the raw string and either its original issue reference or the cell coordinates of a formatting note. No numeric confidence is inferred.
+
+Generate one response per issue and optional independent format notes. Validate snapshot structure, source and config identities, series alignment, manual criterion evidence and issue references. Merge already ordered streams by row and header position, issue first on a tie. The separate frozen result shares the analysis and stores notes, evidence and independent summary counts. The pure function requires a completed analysis from the engine. The session is responsible for checking that this object is still current.
+
+### D19 · When to suggest an alternative
+
+- Trim only outer whitespace in approved, already finite measurements. Require the shared parser to recover the same finite value with the approved decimal separator. Preserve the original token, including significant zeros and exponent. Never guess punctuation, units or identifier formatting. A flagged cell can have a separate formatting note while the flag itself always receives source review.
+- Q4 eligibility requires a finite observation evaluated and unflagged in that measurement. Q5 additionally requires explicit opt-in. Cache one sorted-donor median per selected column within a generation only. Require at least five eligible readings. Target missing values and plain nonnumeric measurement text. Abstain for non-finite tokens, ambiguous notation and malformed numeric text containing digits. No fallback between methods.
+- Interpolate only a missing cell at an interior record with two immediately adjacent eligible observations from the same column. Validate the [axis](../sdqc/axis.py) once without sorting. Reject missing, invalid, flagged, repeated or decreasing positions anywhere. Numeric positions use the approved decimal convention. Require consistent ISO calendar dates, timestamps or clock times. Retain up to six fractional second digits. Compare explicit offsets by instant using integer microseconds. Reject mixed offset awareness, unknown `-00:00` offsets and unsupported precision. A uniformly naive axis represents calendar or wall time only. Never infer a timezone, daylight-saving transition or midnight rollover.
+- Compute the even median midpoint and linear weight with exact ratios of the interpreted values. Reject missing criteria, failed inclusive bounds, overflow, nonzero-to-zero underflow or a round-trip spelling that conflicts with the selected markers or decimal. No clipping, inferred unit conversion, outlier substitution, estimate chaining or mutation. A proposed zero is distinct from an absent alternative.
+
+### D20 · Session freshness and read-only review
+
+Separate recommendation revision from analysis revision. Invalidate notes and dependent report references on recommendation setting changes or failed generation. Keep the scientific result current. File replacement, interpretation or analysis changes and reruns clear both the prior notes and estimation selection. Recheck accepted object identity, version and revision before presentation. Filtering changes display only. The [Streamlit adapter](../recommendation_ui.py) shows all matching notes in pages of 50 with details and a copyable value when available. No editing or application action exists.
+
 ## M4 compatibility correction · D17 · 15 December 2026
 
 The owner approved M3 with a clarification to D15 and Q2. Analysis version `0.3.1` accepts exact negative numeric sentinels in explicitly named column overrides. Retain ordinary negatives by default and reject numeric zero markers everywhere. The file default still rejects finite negative markers. An override replaces the file list for its column. Match after trimming with exact case and spelling, so `-9999` does not match `-9999.0`. Keep the original text. Profile and measurement validation use the same options. The earlier M3 test rejecting file-wide negative markers still applies. Its historical evidence and D15 remain below.

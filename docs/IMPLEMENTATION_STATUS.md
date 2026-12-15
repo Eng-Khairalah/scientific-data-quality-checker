@@ -1,5 +1,13 @@
 # SDQC implementation status
 
+## Current handoff · 15 December 2026 · M4 COMPLETE
+
+M3 approved with the D17 column-specific negative sentinel clarification. Independent recommendations, opt-in median and interpolation, formatting, review guidance, abstention, session checks and the separate review section are implemented. The [verification report](M4_VERIFICATION_REPORT.md) records exact files, commands, corrected new test expectations, scientific controls, browser findings, timing and remote publication. [Traceability](TRACEABILITY.md) and [decisions](DECISIONS.md) define the scope.
+
+- `.\.venv\Scripts\python.exe -m pytest -q -ra` passed 342 tests in 11.24 s on the implementation at `b69818e`. All 225 earlier checks remain unchanged. All 40 locked versions matched, `pip check` passed and the SRS is unchanged.
+- T10 and T11 core passed. T13 and T14 cover analysis and recommendations. Live [loopback application](http://127.0.0.1:8501/) verified with SRS and environmental samples. No result exports or automatic corrections.
+- Stop for owner review. M5 has not started. Obtain explicit authorization, recheck the current checkout, remote and regression suite, then consume the current canonical analysis and recommendation results for dashboard, issue filters and charts. Keep the [continuous Git policy](../AGENTS.md) active. T12, full T15 and T16 remain open.
+
 ## Current handoff · 15 December 2026 · M3 COMPLETE
 
 M2 approved. Recovery confirmed a clean, synchronized `85f23f8` with no partial changes. M3 implements the quality and statistics engine, dataset-bound session results and a limited English review panel. [M3 verification](M3_VERIFICATION_REPORT.md) records the changed files, commands, corrected UI failure, local restart, benchmark limitations and verified incremental publication. See [decisions](DECISIONS.md) and [coverage](TRACEABILITY.md).
