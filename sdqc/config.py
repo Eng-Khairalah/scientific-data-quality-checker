@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from hashlib import sha256
 import json
-import math
+import sys
 from typing import Iterable, Mapping
 
 from .models import Dataset, InputError
@@ -26,6 +26,8 @@ class Rule:
     note: str = ""
 
     def __post_init__(self) -> None:
+        if not isinstance(self.note, str):
+            raise InputError("Enter a text note for manual bounds.")
         if not isinstance(self.mode, Mode):
             raise InputError("Select a supported outlier method.")
         if self.mode != Mode.MANUAL:
@@ -33,7 +35,7 @@ class Rule:
                 raise InputError("Only manual checking accepts bounds or a source note.")
             return
         for endpoint in (self.lower, self.upper):
-            if type(endpoint) not in (float, int) or not math.isfinite(endpoint):
+            if type(endpoint) not in (float, int) or not abs(endpoint) <= sys.float_info.max:
                 raise InputError("Enter two finite numeric bounds.")
         if self.lower > self.upper:
             raise InputError("Lower bound must be less than or equal to upper bound.")
