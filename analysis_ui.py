@@ -1,4 +1,4 @@
-"""Small read-only Streamlit view over a completed analysis."""
+"""Analysis action, dashboard and read-only comparison of canonical summaries."""
 
 import streamlit as st
 
@@ -88,6 +88,7 @@ def overview(result: AnalysisResult, *, visible: bool) -> None:
                             f":orange[▲] Missing **{m.missing_rows:,}**  ·  "
                             f":red[×] Invalid **{m.invalid_rows:,}**  ·  "
                             f":violet[◆] Needs review **{m.review_rows:,}**")
+                st.caption("A row can be valid even when a reading was unevaluated.")
             with st.container(border=True):
                 st.subheader("Issues by column")
                 if m.total_issues:
@@ -127,13 +128,23 @@ def overview(result: AnalysisResult, *, visible: bool) -> None:
         st.text(note)
 
 
-def analysis_panel(state: Session) -> None:
+def analysis_panel(state: Session, feedback) -> None:
     # A completed run increments revision. Keep the next click bound to the
     # same widget while the file generation and effective settings are stable.
     key = f"run-{state.generation}-{state.config.fingerprint}"
     if st.button("Run Analysis", type="primary", key=key, on_click=_open_overview):
-        with st.spinner("Checking all records…"):
-            state.run_analysis()
+        with feedback.container():
+            try:
+                with st.spinner("Checking all records…"):
+                    state.run_analysis()
+            except MemoryError:
+                state.invalidate()
+                st.error("Insufficient memory. Open Upload and choose a smaller file.")
+                return
+            except Exception:
+                state.invalidate()
+                st.error("Analysis failed. Open Settings, confirm the rules and run again.")
+                return
     result = state.current_analysis
     if result is not None:
         st.success("Analysis complete. Open Overview to review the current results.")

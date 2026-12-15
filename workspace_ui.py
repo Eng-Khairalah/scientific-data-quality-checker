@@ -41,7 +41,7 @@ def navigation():
 
 def show_state(state: Session) -> None:
     with st.sidebar:
-        st.divider()
+        st.markdown("---")
         st.markdown("**Current dataset**")
         if state.dataset is None:
             st.markdown("No dataset loaded")
@@ -64,7 +64,7 @@ def show_state(state: Session) -> None:
                 st.badge("Review settings", color="red")
             elif state.stale:
                 st.badge("Reanalysis required", color="orange")
-            elif st.session_state.workspace == "Upload":
+            elif st.session_state.workspace == "Upload" and not state.config.measurements:
                 st.badge("Review column types", color="blue")
             else:
                 st.badge("Ready for analysis", color="green")
@@ -76,4 +76,4 @@ def show_state(state: Session) -> None:
                 "3. Run analysis to review the results.\n"
                 "4. Generate separate recommendations if needed."
             )
-            st.markdown("Change the theme in the app menu under **Settings**.")
+            st.markdown("Use the main menu to switch between System, Light and Dark.")

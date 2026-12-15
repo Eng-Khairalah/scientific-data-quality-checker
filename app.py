@@ -14,7 +14,7 @@ from sdqc.models import InputError
 from sdqc.session import Session
 
 
-def _prepare(state: Session, upload, settings) -> None:
+def _prepare(state: Session, upload, settings, summary) -> None:
     """Always mount intake and settings. Streamlit removes skipped file widgets."""
     panel = upload
     try:
@@ -29,7 +29,7 @@ def _prepare(state: Session, upload, settings) -> None:
         with settings:
             st.header("Column Profile & Settings")
             review_settings(state, data)
-            analysis_panel(state)
+            analysis_panel(state, summary)
     except MemoryError:
         state.invalidate()
         panel.error("Insufficient memory. Choose a smaller file and try again.")
@@ -37,11 +37,14 @@ def _prepare(state: Session, upload, settings) -> None:
         state.invalidate()
         panel.error("Review your settings or choose another file.")
         panel.text(str(error))
+    except Exception:
+        state.invalidate()
+        panel.error("Unable to prepare this file. Check the CSV and its parsing options.")
 
 
 def workspace(state: Session) -> None:
     upload, settings, summary, issues, stats, charts, notes, reports = navigation()
-    _prepare(state, upload, settings)
+    _prepare(state, upload, settings, summary)
     result = state.current_analysis
     if result is None:
         if not state.dataset or not state.dataset.rows:

@@ -74,15 +74,19 @@ def measurement_panel(result: AnalysisResult, revision: int) -> None:
         st.error("Cannot prepare this chart. Review the values below or select a different range.")
     else:
         st.markdown(f"**Records {first:,}–{last:,} of {total:,}** · {plot.gaps:,} gaps · "
-                    f"{plot.flagged:,} of {series.criterion.coverage.flagged:,} suspicious readings shown")
+                    f"{plot.flagged:,} of {series.criterion.coverage.flagged:,} suspicious readings in range")
         if plot.notice:
-            st.info(plot.notice)
+            if plot.axis.startswith("Elapsed"):
+                st.caption(plot.notice)
+            else:
+                st.info(plot.notice)
         if plot.figure is not None:
             display_figure(lambda: plot.figure, f"Observed measurements by {plot.axis}. "
                            f"{plot.flagged} suspicious readings and {plot.gaps} gaps in this range.")
-            st.caption("Circles are evaluated and unflagged. Diamonds are suspicious. "
-                       "Open squares are unevaluated. Gaps represent missing or invalid readings. "
-                       "Dashed lines mark available inclusive limits.")
+            legend = ("Circles are evaluated and unflagged. Diamonds are suspicious. "
+                      "Dashed lines mark inclusive limits." if series.criterion.available else
+                      "Open squares are unevaluated.")
+            st.caption(f"{legend} Gaps represent missing or invalid readings.")
     criterion_details(series.criterion)
     with st.expander("Inspect chart data", expanded=not series.criterion.coverage.finite):
         axis_index = result.dataset.headers.index(axis) if axis is not None else None

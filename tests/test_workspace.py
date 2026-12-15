@@ -61,3 +61,23 @@ def test_empty_and_invalid_navigation_cannot_show_results():
     visit(app, "Overview")
     assert not app.metric and not app.button
     assert any("observations" in m.value for m in app.markdown)
+
+
+def test_unexpected_run_error_clears_prior_snapshot_and_is_recoverable(monkeypatch):
+    app = start()
+    app.button[0].click().run()
+    assert app.metric
+
+    def failed(self):
+        raise RuntimeError("private trace")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Session, "run_analysis", failed)
+        app.button[0].click().run()
+        assert not app.exception and not app.metric
+        assert any("Analysis failed" in e.value for e in app.error)
+        assert all("private" not in e.value for e in app.error)
+        assert app.session_state.session.current_analysis is None
+    visit(app, "Settings")
+    app.button[0].click().run()
+    assert app.metric and not app.error

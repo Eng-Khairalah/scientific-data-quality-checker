@@ -53,3 +53,37 @@
 @media (max-width: 640px) {
     .st-key-workspace h2 {font-size: 1.2rem;}
 }
+
+/* One navigator at a time. Keep the compact native tabs when the rail collapses. */
+@media (min-width: 900px) {
+    .stApp:has(.stSidebar[data-collapsed="false"]) .st-key-workspace [role="tablist"] {
+        display: none;
+    }
+}
+.st-key-section [aria-checked="true"], .st-key-workspace [aria-selected="true"],
+.st-key-workspace button[aria-checked="true"] {
+    color: inherit;
+    font-weight: 650;
+}
+.st-key-section [aria-checked="true"] {
+    box-shadow: inset 4px 0 #3775e5;
+}
+.st-key-workspace [role="tab"]:focus-visible, .st-key-section button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+.st-key-workspace .stCaptionContainer {
+    color: inherit;
+    opacity: .83;
+}
+.st-key-workspace .stText, .stSidebar .stText {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.st-key-totals .stMetric {
+    background-color: rgba(107, 149, 206, .06);
+}
+.st-key-distributions h3 {padding-top: 0;}
+@media (max-width: 640px) {
+    .stMain h1 {font-size: 1.23rem;}
+}
