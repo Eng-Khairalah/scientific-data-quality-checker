@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
@@ -240,6 +241,8 @@ class AnalysisResult:
     profiles: tuple[ColumnProfile, ...] = field(default=(), repr=False)
     engine_version: str = ENGINE_VERSION
     config_fingerprint: str = field(init=False)
+    completed_at: datetime = field(default_factory=lambda: datetime.now().astimezone(),
+                                   init=False, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "config_fingerprint", self.config.fingerprint)
