@@ -1,7 +1,9 @@
 """Bounded Plotly figures from the canonical analysis, independent of Streamlit."""
 
 from dataclasses import dataclass
+from html import escape
 from math import isfinite
+from unicodedata import category
 
 import plotly.graph_objects as go
 
@@ -137,8 +139,18 @@ def row_distribution(result: AnalysisResult) -> go.Figure:
     ))
     chart.add_annotation(x=.5, y=.5, text=f"<b>{m.total_rows:,}</b><br>records",
                          showarrow=False, font_size=17)
-    chart.update_layout(showlegend=False, height=210, margin=dict(t=6, b=6, l=6, r=6))
+    chart.update_layout(showlegend=False, height=234, margin=dict(t=6, b=6, l=6, r=6))
     return chart
+
+
+def _axis_name(name: str, number: int) -> str:
+    """Truncate before HTML encoding. Identify abbreviated labels by source position."""
+    raw = name[:16]
+    visible = "".join(" " if category(c).startswith("C") else c for c in raw)
+    clean = " ".join(visible.split())
+    if clean != name:
+        clean = f"{clean[:11]}… ({number})"
+    return escape(clean, quote=False).replace("$", "&#36;")
 
 
 def column_issues(result: AnalysisResult, start: int = 0) -> go.Figure:
@@ -146,19 +158,24 @@ def column_issues(result: AnalysisResult, start: int = 0) -> go.Figure:
     if not 0 <= start < len(result.columns):
         raise InputError("Choose a column range in the current file.")
     columns = result.columns[start:start + 8]
+    ids = [f"C{i}" for i in range(start + 1, start + 1 + len(columns))]
+    names = [_axis_name(c.name, i) for i, c in enumerate(columns, start + 1)]
     chart = go.Figure()
     for label, color, pattern in (("Missing", MISSING, "/"), ("Invalid", INVALID, "x"),
                                   ("Suspicious", REVIEW, ".")):
         chart.add_bar(
             x=[getattr(c, label.lower()) for c in columns],
-            y=[f"C{n}" for n in range(start + 1, start + 1 + len(columns))],
+            y=ids, customdata=names,
             orientation="h", name=label, marker_color=color, marker_pattern_shape=pattern,
-            hovertemplate="%{y} · " + label + " %{x}<extra></extra>",
+            hovertemplate="%{customdata} · " + label + " %{x}<extra></extra>",
         )
     chart.update_layout(
-        height=230, margin=dict(t=4, b=8, l=4, r=16), barmode="stack", showlegend=False,
-        yaxis=dict(autorange="reversed", type="category", automargin=True),
-        xaxis=dict(title="Cells", rangemode="tozero", minallowed=0, tickformat=",d",
+        height=max(234, 36 * len(columns) + 62), margin=dict(t=8, b=8, l=4, r=12),
+        barmode="stack", bargap=.42, showlegend=False, font_size=14,
+        yaxis=dict(autorange="reversed", type="category", automargin=True, tickmode="array",
+                   tickvals=ids, ticktext=names, tickfont_size=13, ticklabelstandoff=6),
+        xaxis=dict(title="Cell issues", rangemode="tozero", minallowed=0, tickformat=",d",
+                   nticks=5, gridcolor="rgba(120,144,172,0.24)",
                    dtick=1 if max(c.missing + c.invalid + c.suspicious for c in columns) < 6 else None),
     )
     return chart

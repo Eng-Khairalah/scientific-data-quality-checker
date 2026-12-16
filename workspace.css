@@ -120,8 +120,29 @@
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
-.st-key-totals .stMetric {
-    background-color: rgba(107, 149, 206, .06);
+.st-key-summary_valid {--indicator: #00875a;}
+.st-key-summary_affected {--indicator: #b17409;}
+.st-key-summary_issues {--indicator: #8b5cf6;}
+.st-key-coverage {--indicator: #3876d4;}
+.st-key-summary_valid, .st-key-summary_affected, .st-key-summary_issues, .st-key-coverage {
+    background-color: color-mix(in srgb, var(--indicator) 5%, transparent);
+    border-top: 3px solid var(--indicator);
+    padding: .85rem;
+}
+.st-key-totals [data-testid="stMetricLabel"] p {
+    white-space: normal;
+    line-height: 1.25;
+}
+.st-key-coverage strong {font-size: 1.95rem; line-height: 1.3; letter-spacing: -.02em;}
+.st-key-coverage p {font-size: .875rem;}
+.st-key-distributions {font-size: .94rem;}
+@media (max-width: 640px) {
+    .st-key-summary_valid, .st-key-summary_affected, .st-key-summary_issues, .st-key-coverage {
+        padding: .55rem;
+    }
+    .st-key-coverage strong, .st-key-totals [data-testid="stMetricValue"] {
+        font-size: 1.45rem;
+    }
 }
 .st-key-distributions h3 {padding-top: 0;}
 @media (max-width: 640px) {

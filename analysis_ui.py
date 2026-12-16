@@ -69,16 +69,41 @@ def statistics_panel(result: AnalysisResult, *, visible: bool) -> None:
                     criterion_details(column.series.criterion)
 
 
+def _percent(count: int, total: int) -> str:
+    if not total:
+        return "N/A"
+    rounded = f"{count / total:.1%}"
+    if count and rounded == "0.0%":
+        return "<0.1%"
+    if count < total and rounded == "100.0%":
+        return ">99.9%"
+    return rounded
+
+
 def overview(result: AnalysisResult, *, visible: bool) -> None:
     m = result.metrics
+    cov = m.coverage
     st.header("Overview")
-    st.markdown(f"**{m.total_rows:,}** logical records  ·  **{m.total_columns}** columns  ·  "
-                f"**{len(m.measurements)}** selected for measurement  ·  Engine {result.engine_version}")
-    with st.grid(3, min_column_width=170, key="totals"):
-        st.metric("Valid rows", m.valid_rows, border=True)
-        st.metric("Affected rows", m.affected_rows, border=True)
-        st.metric("Cell issues", m.total_issues, border=True)
-    st.caption("Each row has one primary status. A single affected row can have several cell issues.")
+    st.markdown(f":material/table_chart: **{m.total_rows:,}** logical records  ·  "
+                f"**{m.total_columns}** columns  ·  **{len(m.measurements)}** measurements  ·  "
+                f"Engine {result.engine_version}")
+    with st.grid(4, min_column_width=145, gap="small", key="totals"):
+        for key, label, count, icon in (
+            ("valid", "Valid records", m.valid_rows, "check_circle"),
+            ("affected", "Affected records", m.affected_rows, "error"),
+            ("issues", "Cell issues", m.total_issues, "fact_check"),
+        ):
+            with st.container(key="summary_" + key, border=True, gap="xxsmall"):
+                st.metric(f":material/{icon}: {label}", count)
+                if key == "issues":
+                    st.caption("Across all columns")
+                else:
+                    st.caption(f"{_percent(count, m.total_rows)} of {m.total_rows:,} records")
+        with st.container(key="coverage", border=True, gap="xxsmall"):
+            st.markdown(":material/track_changes: Coverage")
+            st.markdown(f"**{_percent(cov.evaluated, cov.finite)}**")
+            st.caption(f"{cov.evaluated:,} of {cov.finite:,} finite")
+    st.caption("Each record has one primary status and can have several cell issues.")
     if visible:
         with st.grid(2, min_column_width=320, key="distributions"):
             with st.container(border=True):
@@ -98,20 +123,22 @@ def overview(result: AnalysisResult, *, visible: bool) -> None:
                                              key=f"columns-{st.session_state.session.revision}")
                         start = (page - 1) * 8
                     display_figure(lambda: column_issues(result, start),
-                                   "Cell issues by original column number")
+                                   "Cell issues by source column")
                 else:
                     st.success("No issues detected under these settings.")
                 st.markdown(f":orange[╱] Missing **{m.missing_cells:,}**  ·  "
                             f":red[×] Invalid **{m.invalid_cells:,}**  ·  "
                             f":violet[•] Suspicious **{m.suspicious_cells:,}**")
-                st.caption("Totals for all columns. C1 is the first column in the file.")
+                st.caption("Totals cover all columns. Expand the table for full names.")
     with st.expander("Cell counts by column"):
         st.dataframe([
-            {"Index": f"C{i}", "Column": col.name, "Missing": col.missing,
+            {"Index": i, "Column": col.name, "Missing": col.missing,
              "Invalid": col.invalid, "Suspicious": col.suspicious}
             for i, col in enumerate(result.columns, 1)
         ], hide_index=True, width="stretch")
-    cov = m.coverage
+        if visible:
+            for i, col in enumerate(result.columns, 1):
+                st.text(f"{i} · {col.name!r}")
     st.subheader("Evaluation coverage")
     st.markdown(f"**{cov.evaluated:,}** of **{cov.finite:,}** finite readings evaluated  ·  "
                 f"**{cov.unevaluated:,}** unevaluated")
