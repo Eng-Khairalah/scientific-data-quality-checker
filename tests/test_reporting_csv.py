@@ -206,3 +206,26 @@ def test_formula_risk_detection_distinguishes_negative_numbers_and_never_mutates
     parsed = _reparse(artifact.content, delimiter=";", encoding="utf-8")
     assert parsed[0][:2] == ["=hdr", "y"]
     assert [tuple(r[:2]) for r in parsed[1:]] == list(analysis.dataset.rows)
+
+
+@pytest.mark.parametrize("bom", [False, True])
+def test_literal_bom_in_first_header_roundtrips_with_signature_aware_reader(observed, bom):
+    result = observed('"\ufeffidentifier";y\n001;0\n002;')
+    artifact = generate_annotated_csv(result, CsvExportConfig(include_bom=bom))
+    decoded = artifact.content.decode("utf-8-sig")
+    header = next(csv.reader(io.StringIO(decoded), delimiter=";"))
+    assert header[0] == result.dataset.headers[0] == "\ufeffidentifier"
+    assert "fully quoted" in artifact.quoting
+    assert is_formula_risk_cell("\ufeff =1+1")
+
+
+def test_repeated_header_budget_fails_closed_for_both_formats(observed, monkeypatch):
+    from sdqc.models import InputError
+    from sdqc.reporting import generate_html_report
+
+    result = observed("x" * 1000 + ";y\n" + ";\n" * 40)
+    monkeypatch.setattr("sdqc.reporting.MAX_EXPORT_BYTES", 30_000)
+    for generate in (generate_annotated_csv, generate_html_report):
+        with pytest.raises(InputError, match="No partial download"):
+            generate(result)
+    assert len(result.rows) == 40
