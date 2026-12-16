@@ -67,7 +67,7 @@ def workspace(state: Session) -> None:
         if charts.open:
             with charts:
                 measurement_panel(result, state.revision)
-        with notes:
+        with notes, st.container(key="notes"):
             recommendation_panel(state)
     with reports:
         st.header("Reports & Export")

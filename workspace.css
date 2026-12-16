@@ -6,7 +6,7 @@
     font-size: 1.5rem;
     letter-spacing: .045em;
     font-weight: 750;
-    margin-bottom: 1rem;
+    margin-bottom: .35rem;
 }
 .sdqc-brand span {
     display: flex;
@@ -19,6 +19,42 @@
 .sdqc-brand i {width: 5px; height: 11px; border-radius: 2px; background: white;}
 .sdqc-brand i:nth-child(2) {height: 22px;}
 .sdqc-brand i:last-child {height: 16px; background: #7af2de;}
+.sdqc-brand small {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    border: 1px solid #8196ad70;
+    border-radius: .4rem;
+    padding: .08rem .38rem;
+}
+.st-key-product {
+    border-bottom: 1px solid #8196ad55;
+    padding-bottom: .62rem;
+}
+.st-key-product h1 {padding: 0; font-size: 1rem; letter-spacing: .01em;}
+.st-key-product p {font-size: .86rem; opacity: .85;}
+.st-key-workspace h2, .st-key-notes h3 {
+    padding: .1rem 0 .35rem;
+    letter-spacing: -.025em;
+    font-size: clamp(1.4rem, 2.3vw, 1.85rem);
+}
+.st-key-section [role="radiogroup"] {gap: .18rem;}
+/* Keep one radio group and the original DOM order for keyboard navigation. */
+.sdqc-group, .st-key-section [role="radiogroup"]::before,
+.st-key-section [role="radiogroup"]::after {
+    flex: 0 0 100%;
+    text-transform: uppercase;
+    font-size: .73rem;
+    letter-spacing: .105em;
+    font-weight: 700;
+    opacity: .77;
+    padding: .8rem .5rem .2rem;
+}
+.sdqc-group {padding-top: 0; margin-bottom: -.9rem;}
+.st-key-section [role="radiogroup"]::before {content: "Analysis"; order: 1;}
+.st-key-section button:nth-of-type(n+3) {order: 2;}
+.st-key-section [role="radiogroup"]::after {content: "Output"; order: 3;}
+.st-key-section button:nth-of-type(n+7) {order: 4;}
 .st-key-section button > div {
     width: 100%;
     justify-content: flex-start;
@@ -29,13 +65,18 @@
     width: 100%;
     justify-content: flex-start;
     border-radius: .5rem;
-    padding: .6rem .8rem;
-    min-height: 2.65rem;
+    padding: .42rem .6rem;
+    height: auto;
+    white-space: normal;
+    min-height: 2.45rem;
 }
 .st-key-section button[aria-checked="false"] {
     border-color: transparent;
     background: transparent;
 }
+.st-key-section button p {white-space: normal; text-align: left; line-height: 1.35;}
+.st-key-dataset {background: #719bd010;}
+.st-key-dataset .stText {font-size: .88rem;}
 .st-key-section button:hover {
     border-color: currentColor;
 }
@@ -50,9 +91,7 @@
 .st-key-workspace pre {
     overflow-wrap: anywhere;
 }
-@media (max-width: 640px) {
-    .st-key-workspace h2 {font-size: 1.2rem;}
-}
+
 
 /* One navigator at a time. Keep the compact native tabs when the rail collapses. */
 @media (min-width: 900px) {
@@ -86,5 +125,7 @@
 }
 .st-key-distributions h3 {padding-top: 0;}
 @media (max-width: 640px) {
-    .stMain h1 {font-size: 1.23rem;}
+    .st-key-product h1 {font-size: .95rem;}
+    .st-key-product .stMarkdown {display: none;}
+    .st-key-workspace [role="tab"] {min-height: 2.6rem;}
 }

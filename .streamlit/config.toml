@@ -15,11 +15,14 @@ disableDataExport = true
 
 [theme]
 font = "sans serif"
-headingFontSizes = ["1.5rem", "1.375rem", "1.125rem"]
+baseFontSize = 17
+headingFontSizes = ["1rem", "1.85rem", "1.16rem"]
+metricValueFontSize = "1.95rem"
+metricValueFontWeight = 700
 baseRadius = "0.55rem"
 showWidgetBorder = true
 showSidebarBorder = true
-paddingTop = "1rem"
+paddingTop = "0.15rem"
 paddingBottom = "2rem"
 
 [theme.sidebar]
@@ -27,11 +30,13 @@ paddingTop = "0.5rem"
 
 [theme.light]
 primaryColor = "#2259CE"
-backgroundColor = "#F7F9FC"
+backgroundColor = "#F4F7FB"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#12223B"
-borderColor = "#C6D1E0"
-dataframeHeaderBackgroundColor = "#EAF0F8"
+textColor = "#152943"
+borderColor = "#BDCBDD"
+dataframeHeaderBackgroundColor = "#E6EDF7"
+dataframeHeaderTextColor = "#213D61"
+dataframeBorderColor = "#CEDAEA"
 linkColor = "#164CB7"
 
 [theme.light.sidebar]
@@ -43,8 +48,10 @@ primaryColor = "#2563EB"
 backgroundColor = "#0B1220"
 secondaryBackgroundColor = "#152236"
 textColor = "#F1F5F9"
-borderColor = "#455A76"
-dataframeHeaderBackgroundColor = "#1F324C"
+borderColor = "#455D7B"
+dataframeHeaderBackgroundColor = "#223956"
+dataframeHeaderTextColor = "#F2F7FF"
+dataframeBorderColor = "#38506F"
 linkColor = "#96BDFF"
 
 [theme.dark.sidebar]
