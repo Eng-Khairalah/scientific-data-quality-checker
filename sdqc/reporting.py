@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from hashlib import sha256
+import io
 import json
 from pathlib import PurePosixPath, PureWindowsPath
 import re
 
 from .models import (
-    DELIMITERS, ENGINE_VERSION, AnalysisResult, InputError,
+    DELIMITERS, ENGINE_VERSION, AnalysisResult, InputError, RowResult,
 )
 from .recommendations import RECOMMENDATION_VERSION, RecommendationResult
 from .visualization import WINDOW
@@ -258,3 +260,127 @@ def validate_export_inputs(
             raise InputError(
                 "Recommendations do not match the current analysis. Regenerate recommendations or clear them."
             )
+
+
+_SIGNED_NEGATIVE_NUMBER = re.compile(
+    r"-(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?"
+)
+_FORMULA_SAMPLE_LIMIT = 5
+
+
+def is_formula_risk_cell(value: str) -> bool:
+    """Detect spreadsheet formula triggers while keeping legitimate negative numbers safe."""
+    if not value:
+        return False
+    if value[0] in ("\t", "\r"):
+        return True
+    trimmed = value.strip()
+    if not trimmed:
+        return False
+    head = trimmed[0]
+    if head in ("=", "+", "@"):
+        return True
+    if head == "-":
+        return _SIGNED_NEGATIVE_NUMBER.fullmatch(trimmed) is None
+    return False
+
+
+def format_row_reasons(row: RowResult) -> str:
+    """Serialize all canonical row issues in source column order without estimates."""
+    if not row.issues:
+        return ""
+    return " | ".join(
+        f"{issue.column}: {issue.category.value} - {issue.reason}"
+        for issue in row.issues
+    )
+
+
+def generate_annotated_csv(
+    analysis: AnalysisResult,
+    config: CsvExportConfig | None = None,
+) -> AnnotatedCsvArtifact:
+    """Build a complete, cell-preserving annotated CSV in memory without modifying source data."""
+    validate_export_inputs(analysis)
+    if config is None:
+        config = CsvExportConfig()
+    elif not isinstance(config, CsvExportConfig) or replace(config).fingerprint != config.fingerprint:
+        raise InputError("Review CSV export settings before generating.")
+
+    data = analysis.dataset
+    delimiter = config.delimiter or data.delimiter
+    encoding = "utf-8-sig" if config.include_bom else "utf-8"
+    annotation_columns, collision_renamed = resolve_annotation_columns(data.headers)
+    status_col, reasons_col = annotation_columns
+
+    orig_risk = 0
+    ann_risk = 0
+    samples: list[tuple[int, str]] = []
+
+    def _record_risk(row_num: int, col_name: str, cell: str, *, is_annotation: bool) -> None:
+        nonlocal orig_risk, ann_risk
+        if is_formula_risk_cell(cell):
+            if is_annotation:
+                ann_risk += 1
+            else:
+                orig_risk += 1
+            if len(samples) < _FORMULA_SAMPLE_LIMIT:
+                samples.append((row_num, col_name))
+
+    for name in data.headers:
+        _record_risk(0, name, name, is_annotation=False)
+    for name in annotation_columns:
+        _record_risk(0, name, name, is_annotation=True)
+
+    buf = io.StringIO(newline="")
+    writer = csv.writer(
+        buf,
+        delimiter=delimiter,
+        quotechar='"',
+        quoting=csv.QUOTE_MINIMAL,
+        lineterminator=CSV_LINE_ENDING,
+    )
+    writer.writerow((*data.headers, status_col, reasons_col))
+    headers = data.headers
+    for raw_row, row_result in zip(data.rows, analysis.rows, strict=True):
+        row_num = row_result.row_number
+        for col_name, cell in zip(headers, raw_row, strict=True):
+            _record_risk(row_num, col_name, cell, is_annotation=False)
+        status_val = row_result.status.value
+        reasons_val = format_row_reasons(row_result)
+        _record_risk(row_num, status_col, status_val, is_annotation=True)
+        _record_risk(row_num, reasons_col, reasons_val, is_annotation=True)
+        writer.writerow((*raw_row, status_val, reasons_val))
+
+    content = buf.getvalue().encode(encoding)
+    risk_summary = FormulaRiskSummary(
+        flagged_cells=orig_risk + ann_risk,
+        original_flagged_cells=orig_risk,
+        annotation_flagged_cells=ann_risk,
+        sample_locations=tuple(samples),
+    )
+    identity_prefix = (
+        f"{REPORTING_VERSION}:{analysis.dataset_fingerprint}:"
+        f"{analysis.config_fingerprint}:{config.fingerprint}:"
+    ).encode("utf-8")
+    artifact_id = sha256(identity_prefix + content).hexdigest()
+    filename = safe_export_filename(data.source.name, "_annotated.csv")
+    return AnnotatedCsvArtifact(
+        artifact_id=artifact_id,
+        reporting_version=REPORTING_VERSION,
+        analysis_engine_version=analysis.engine_version,
+        dataset_fingerprint=analysis.dataset_fingerprint,
+        config_fingerprint=analysis.config_fingerprint,
+        source_name=data.source.name,
+        filename=filename,
+        encoding=encoding,
+        delimiter=delimiter,
+        line_ending=CSV_LINE_ENDING,
+        quoting=CSV_QUOTING_LABEL,
+        record_count=len(data.rows),
+        original_columns=data.headers,
+        annotation_columns=annotation_columns,
+        collision_renamed=collision_renamed,
+        formula_risk=risk_summary,
+        config=config,
+        content=content,
+    )
