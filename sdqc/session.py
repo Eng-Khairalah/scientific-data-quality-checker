@@ -11,6 +11,10 @@ from .profiler import ColumnProfile, profile_dataset
 from .recommendations import (
     RECOMMENDATION_VERSION, RecommendationConfig, RecommendationResult, generate_recommendations,
 )
+from .reporting import (
+    REPORTING_VERSION, AnnotatedCsvArtifact, CsvExportConfig, HtmlReportArtifact, HtmlReportConfig,
+    generate_annotated_csv, generate_html_report,
+)
 from .validator import ReadingOptions
 
 
@@ -30,7 +34,13 @@ class Session:
     recommendation_revision: int = 0
     recommendations_stale: bool = False
     _generated: tuple[int, RecommendationResult] | None = field(default=None, init=False)
-    report: object | None = None
+    csv_config: CsvExportConfig = field(default_factory=CsvExportConfig)
+    html_config: HtmlReportConfig = field(default_factory=HtmlReportConfig)
+    report: HtmlReportArtifact | None = field(default=None, init=False)
+    _csv: AnnotatedCsvArtifact | None = field(default=None, init=False)
+    _html: tuple[int, RecommendationResult | None, HtmlReportArtifact] | None = field(
+        default=None, init=False,
+    )
     stale: bool = False
     _parse_key: tuple | None = field(default=None, init=False)
     _profile_key: tuple | None = field(default=None, init=False)
@@ -62,7 +72,92 @@ class Session:
 
     @property
     def can_export(self) -> bool:
-        return self.analysis_available and self.report is not None
+        return self.current_csv is not None or self.current_report is not None
+
+    def _matches_export(self, artifact: AnnotatedCsvArtifact | HtmlReportArtifact) -> bool:
+        current = self.current_analysis
+        return (
+            current is not None and artifact.reporting_version == REPORTING_VERSION
+            and artifact.dataset_fingerprint == current.dataset_fingerprint
+            and artifact.config_fingerprint == current.config_fingerprint
+            and artifact.analysis_engine_version == current.engine_version
+        )
+
+    @property
+    def current_csv(self) -> AnnotatedCsvArtifact | None:
+        artifact = self._csv
+        if artifact and artifact.config is self.csv_config and self._matches_export(artifact):
+            return artifact
+        return None
+
+    @property
+    def recommendation_status(self) -> str:
+        if self.current_recommendations is not None:
+            return "available"
+        return "stale" if self.recommendations_stale else "not_generated"
+
+    @property
+    def current_report(self) -> HtmlReportArtifact | None:
+        if self._html is None:
+            return None
+        revision, notes, artifact = self._html
+        if (artifact is self.report and artifact.config is self.html_config
+                and revision == self.recommendation_revision
+                and notes is self.current_recommendations and notes is self.recommendations
+                and artifact.recommendations_status == self.recommendation_status
+                and artifact.recommendation_version == (notes.version if notes else None)
+                and artifact.recommendation_fingerprint == (notes.config.fingerprint if notes else None)
+                and self._matches_export(artifact)):
+            return artifact
+        return None
+
+    def configure_csv(self, config: CsvExportConfig) -> None:
+        if config != self.csv_config:
+            self._csv = None
+            self.csv_config = config
+
+    def configure_html(self, config: HtmlReportConfig) -> None:
+        if config != self.html_config:
+            self._html = self.report = None
+            self.html_config = config
+
+    def prepare_csv(self) -> AnnotatedCsvArtifact:
+        self._csv = None
+        current, config = self.current_analysis, self.csv_config
+        if current is None:
+            raise InputError("Run analysis before preparing the CSV.")
+        artifact = generate_annotated_csv(current, config)
+        if (current is not self.current_analysis or artifact.config is not self.csv_config
+                or artifact.config is not config or not self._matches_export(artifact)):
+            raise InputError("File or export settings changed. Prepare the CSV again.")
+        self._csv = artifact
+        return artifact
+
+    def prepare_report(self) -> HtmlReportArtifact:
+        self._html = self.report = None
+        current, config = self.current_analysis, self.html_config
+        revision, notes = self.recommendation_revision, self.current_recommendations
+        if current is None or notes is not self.recommendations:
+            raise InputError("Check the analysis and recommendations before preparing the report.")
+        artifact = generate_html_report(
+            current, recommendations=notes, config=config,
+            recommendations_status=self.recommendation_status,
+        )
+        if (current is not self.current_analysis or config is not self.html_config
+                or revision != self.recommendation_revision or notes is not self.current_recommendations):
+            raise InputError("Results or report settings changed. Prepare the report again.")
+        self._html = (revision, notes, artifact)
+        self.report = artifact
+        if self.current_report is None:
+            self._html = self.report = None
+            raise InputError("Report no longer matches the analysis. Prepare the report again.")
+        return artifact
+
+    def download(self, artifact: AnnotatedCsvArtifact | HtmlReportArtifact) -> bytes:
+        """Check the exact session-local preparation again when a download is requested."""
+        if artifact is None or (artifact is not self.current_csv and artifact is not self.current_report):
+            raise InputError("This download has expired. Prepare a new copy in Reports & Export.")
+        return artifact.content
 
     @property
     def current_recommendations(self) -> RecommendationResult | None:
@@ -79,7 +174,7 @@ class Session:
     def discard_recommendations(self) -> None:
         """Retire derived notes and reports without changing the scientific analysis."""
         self.recommendations_stale |= self.recommendations is not None
-        self.recommendations = self._generated = self.report = None
+        self.recommendations = self._generated = self.report = self._html = None
         self.recommendation_config = None
         self.recommendation_revision += 1
 
@@ -124,6 +219,9 @@ class Session:
         ))
         self.discard_recommendations()
         self.recommendations_stale = False
+        self._csv = None
+        self.csv_config = CsvExportConfig()
+        self.html_config = HtmlReportConfig()
         self.analysis = None
         self._completed = None
         self.revision += 1
