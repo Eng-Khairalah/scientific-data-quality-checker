@@ -7,7 +7,7 @@ import re
 from typing import Mapping
 
 from .models import Dataset, InputError
-from .validator import SAFE_INTEGER_DIGITS, NumberKind, ReadingOptions, number
+from .validator import SAFE_INTEGER_DIGITS, NumberKind, ReadingOptions, number, plain_decimal
 
 
 class ColumnType(StrEnum):
@@ -56,8 +56,13 @@ def _profile(data: Dataset, index: int, opts: ReadingOptions) -> ColumnProfile:
     name = data.headers[index]
     missing = finite = nonfinite = ambiguous = temporal = padded = codes = integers = 0
     min_width, max_width = None, 0
+    dot = opts.decimal == "."
+    markers = opts.markers
     for row in data.rows:
         raw = row[index]
+        if dot and raw not in markers and plain_decimal(raw):
+            finite += 1
+            continue
         if opts.missing(raw):
             missing += 1
             continue

@@ -52,6 +52,10 @@ class NumberKind(StrEnum):
 # Every unsigned ASCII integer below 10**308 fits the finite binary64 range.
 SAFE_INTEGER_DIGITS = 308
 
+# Nonzero magnitudes in this subset are between 1e-18 and 1e18 (before
+# rounding). These tokens cannot be integers, ISO times, codes or blanks.
+plain_decimal = re.compile(r"[+-]?[0-9]{1,18}\.[0-9]{1,18}").fullmatch
+
 
 def number(raw: str, decimal: str = ".") -> tuple[NumberKind, float | None]:
     """Interpret a non-missing token without guessing grouping or units."""
@@ -94,8 +98,13 @@ def validate_column(
         raise InputError("Use the missing markers assigned to this column.")
     issues = []
     values = []
+    fast = measurement and options.decimal == "."
+    markers = options.markers
     for record, row in enumerate(data.rows, 1):
         raw = row[index]
+        if fast and raw not in markers and plain_decimal(raw):
+            values.append(float(raw))
+            continue
         if options.missing(raw):
             reason = "Matches a configured missing marker." if raw.strip() else "Blank cell."
             issues.append(QualityIssue(record, name, raw, Status.MISSING,
