@@ -72,16 +72,21 @@ def _show(result: RecommendationResult, key: str) -> None:
         st.info("No recommendations match these filters.")
         return
     page_key = f"{key}-{issue}-{method}"
+    pages = (count + PAGE_SIZE - 1) // PAGE_SIZE
     page = 1
-    if count > PAGE_SIZE:
-        page = st.number_input("Page", 1, (count + PAGE_SIZE - 1) // PAGE_SIZE,
-                               key=page_key + "page")
+    if pages > 1:
+        page = st.number_input("Page", 1, pages, key=page_key + "page", width=180,
+                               help=f"Choose page 1 to {pages:,}. Each holds up to {PAGE_SIZE} notes.")
     start = (page - 1) * PAGE_SIZE
     notes = list(islice(matching(), start, start + PAGE_SIZE))
     if count == 1:
         st.caption("One matching recommendation.")
     else:
         st.caption(f"Showing {start + 1}–{start + len(notes)} of {count} matching recommendations.")
+    st.caption(f"Page {page:,} of {pages:,} · Filters affect this review only.")
+    with st.container(key="note_detail", border=True, gap="small"):
+        _detail(notes, f"{page_key}-{page}-detail", start)
+    st.markdown("**Recommendations on this page**")
     result_table([{
         "Record": n.row_number, "Column": n.column, "Original value": n.raw,
         "Issue type": _type(n), "Recommendation": n.kind.value,
@@ -89,27 +94,36 @@ def _show(result: RecommendationResult, key: str) -> None:
         "Rationale": n.rationale, "Limitations": n.limitation,
         "Evidence": _evidence(n), "Reason if unavailable": n.abstention_reason or "",
     } for n in notes])
-    st.caption(f"Page {page} of {(count + PAGE_SIZE - 1) // PAGE_SIZE} · "
-               "Filters affect this review only.")
-    with st.container(border=True):
-        _detail(notes, f"{page_key}-{page}-detail")
 
 
-def _detail(notes: list[Recommendation], key: str) -> None:
+def _detail(notes: list[Recommendation], key: str, start: int) -> None:
+    def label(position: int) -> str:
+        entry = notes[position - 1]
+        return (f"{start + position:,}  ·  Record {entry.row_number:,}  ·  "
+                f"{_type(entry)}  ·  {entry.method.value}")
+
     position = st.selectbox("Inspect recommendation on this page", range(1, len(notes) + 1),
-                            key=key)
+                            format_func=label, key=key)
     note = notes[position - 1]
-    st.text(f"Record {note.row_number} · {note.column} · {_type(note)} · {note.method.value}")
-    st.text(f"Original value · {note.raw!r}")
+    st.text(f"Record {note.row_number:,} · {note.column}")
     colors = {Kind.ESTIMATE: "orange", Kind.REVIEW: "violet",
               Kind.FORMAT: "blue", Kind.ABSTAIN: "gray"}
     st.badge(note.kind.value, color=colors[note.kind])
-    st.markdown("**Suggested value**")
-    if note.suggested_value is None:
-        st.text(ABSENT)
+    with st.grid(2, min_column_width=230, gap="small"):
+        with st.container(key="note_source", border=True, gap="xsmall"):
+            st.markdown(":material/visibility: **Original value**")
+            st.text(repr(note.raw))
+            st.caption("Empty string" if not note.raw else "Quoted source text")
+        with st.container(key="note_proposal", border=True, gap="xsmall"):
+            st.markdown(":material/content_copy: **Suggested value**")
+            if note.suggested_value is None:
+                st.text(ABSENT)
+            else:
+                st.code(_suggestion(note), language="text", wrap_lines=True)
+            st.caption(f"Method · {note.method.value}")
+    if note.abstention_reason:
+        st.markdown("**Reason for abstention**")
         st.text(note.abstention_reason)
-    else:
-        st.code(_suggestion(note), language="text")
     st.markdown("**Rationale**")
     st.text(note.rationale)
     st.markdown("**Supporting evidence**")
@@ -121,11 +135,12 @@ def _detail(notes: list[Recommendation], key: str) -> None:
 def _controls(state: Session) -> None:
     key = f"recommend-{state.generation}-{state.revision}-"
     measurements = state.current_analysis.metrics.measurements
-    formatting = st.checkbox("Include numeric formatting notes", value=True, key=key + "format")
-    method = Method(st.radio(
-        "Estimation method", [Method.DISABLED.value, Method.MEDIAN.value, Method.LINEAR.value],
-        horizontal=True, disabled=not measurements, key=key + "estimate",
-    ))
+    with st.grid(2, min_column_width=300, vertical_alignment="center"):
+        formatting = st.checkbox("Include numeric formatting notes", value=True, key=key + "format")
+        method = Method(st.radio(
+            "Estimation method", [Method.DISABLED.value, Method.MEDIAN.value, Method.LINEAR.value],
+            horizontal=True, disabled=not measurements, key=key + "estimate",
+        ))
     columns = ()
     if method != Method.DISABLED:
         st.caption("Median needs five evaluated, unflagged readings." if method == Method.MEDIAN
@@ -153,7 +168,7 @@ def _controls(state: Session) -> None:
 
 
 def recommendation_panel(state: Session) -> None:
-    st.subheader("Correction Recommendations")
+    st.subheader("Correction Recommendations", anchor=False)
     st.markdown("Review and copy suggestions separately. Original observations, counts and "
                 "statistics stay unchanged. Estimates require explicit selection.")
     try:

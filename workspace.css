@@ -150,3 +150,17 @@
     .st-key-product .stMarkdown {display: none;}
     .st-key-workspace [role="tab"] {min-height: 2.6rem;}
 }
+
+.st-key-note_detail {background: light-dark(#fff, #111c2e);}
+.st-key-note_source {background: light-dark(#f4f7fb, #152236);}
+.st-key-note_proposal {
+    border-left: 3px solid #3876d4;
+    background: light-dark(#eef5ff, #172d49);
+}
+.st-key-note_proposal pre code {
+    font-size: 1.22rem;
+    font-weight: 650;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
