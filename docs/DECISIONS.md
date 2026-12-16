@@ -1,5 +1,27 @@
 # SDQC technical decisions
 
+## M5 presentation decisions · 16 December 2026
+
+M4 was approved. D17–D20 and the scientific definitions remain in effect. See the [M5 evidence](M5_VERIFICATION_REPORT.md) for browser results and limitations.
+
+### D21 · One session and eight views
+
+[app.py](../app.py) keeps intake, configuration and recommendation controls mounted across reruns. Skipping the upload widget would let Streamlit discard its state. [workspace_ui.py](../workspace_ui.py) synchronizes native sidebar choices and compact tabs. It displays file context, readiness, stale states and recovery instructions. Expensive figures are built for the active view only. The session still owns the completed results. Changing views, filter pages or chart ranges does not invoke either engine. Local view choices can reset when a widget disappears.
+
+### D22 · Bounded, read-only review
+
+Page through source records, cell issues and row results in groups of ten. Match issues by intersection of filters with literal case-insensitive search. Apply only record and primary status to the row table to preserve all secondary reasons. Count matches independently of page size. Display both canonical statistics groups and limitations side by side by measurement. Keep suggestions in their own 50-note pages with a copyable alternative, source evidence and abstention reasons. The file, analysis and recommendations retain distinct identities.
+
+### D23 · Preserve observation geometry
+
+[Plotly helpers](../sdqc/visualization.py) consume the completed analysis. Plot one measurement at a time to avoid mixing units. Select 1–500 consecutive records in source order. Show the window, total size, gaps and visible versus total flags. Never sample or interpolate. Keep empty coordinates in the line with gap connection and simplification disabled. Draw only available inclusive limits, once for equal bounds. Plot flagged diamonds last.
+
+Use record numbers by default. Validate an approved axis over the entire series with the shared axis helper. Subtract integer time positions before conversion to elapsed days or seconds within the window. Retain the source time for inspection. Disclose a fallback to records when necessary. For a nonzero magnitude outside 1e-100 to 1e100 or a relative separation at or below 1e-12 between distinct adjacent sorted scale values, avoid that scale. Unsafe readings or limits produce a warning and raw table. These are display safeguards and do not change scientific classifications.
+
+### D24 · Native themes and local rendering
+
+[Theme configuration](../.streamlit/config.toml) defines light and dark surface, text, link, border and sidebar colors. Use Streamlit's menu and bundled typography. [Static CSS](../workspace.css) handles layout, active controls, wrapping, caption opacity and focus. Recheck selectors when upgrading Streamlit. Redundant labels, patterns, symbols and numeric tables complement status colors. Keep uploaded content out of custom markup, use read-only grids and disable their built-in exports. Only original synthetic examples and the guide are downloadable in M5.
+
 ## M4 recommendation decisions · 15 December 2026
 
 M3 approved subject to D17 below. D10–D16 and Q1–Q6 continue to apply with that marker clarification. Later release checks remain in [traceability](TRACEABILITY.md).

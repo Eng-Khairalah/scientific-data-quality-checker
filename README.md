@@ -1,6 +1,6 @@
 # Scientific Data Quality Checker
 
-**M4 · Independent correction recommendations.** Review a local CSV, approve measurements and run the quality and statistics engine. Generate separate, read-only recommendations without modifying any measurement. Numeric estimates are off by default. Charts, final dashboard filters and result exports remain pending.
+**M5 · Dashboard and scientific visualization.** Review a local CSV, approve the scientific rules, inspect the resulting observations and review suggestions separately. The [M5 verification report](docs/M5_VERIFICATION_REPORT.md) includes browser evidence and limitations. **Reports & Export** describes the pending M6 downloads.
 
 ## Windows setup
 
@@ -28,15 +28,25 @@ Open [the local application](http://127.0.0.1:8501) in a browser. The server is 
 
 ## Review a CSV
 
-1. Choose **Synthetic samples** or **Upload CSV**. The app accepts one UTF-8 CSV with or without BOM, up to 20,000,000 bytes including the header and BOM, 100,000 logical data records and 100 columns.
-2. Review file identity, dimensions, SHA-256 and up to ten original logical records. Choose comma, semicolon or tab manually if Auto cannot identify one unambiguous separator. Explicit UTF-8 options must agree with the BOM. Correct malformed records in the source system and select the file again.
-3. Open **Decimals and missing values** to choose a decimal point or comma. Enter one marker per line. Column-specific lists replace the file defaults for those columns. Blanks are missing. Matching is case-sensitive after trimming. Zero is protected. Negative readings are data by default. To use an exact sentinel such as `-9999`, select the specific column under **Use different markers for these columns** and list it there. `-9999.0` remains distinct. `NA` remains literal by default. No thousands separators are inferred.
-4. Inspect **Column profile**. The ratio is finite conversions divided by non-missing cells across all records. Numeric suggestions start at 80% unless time or identifier evidence intervenes. Review ambiguous and mixed columns. The sample Signal column is deliberately mixed. Choose **Override column types**, select Signal and set it to Numeric to designate it as a measurement.
+Use the sidebar or the compact tabs when it is collapsed. Choose Light, Dark or System from the Streamlit main menu. The sidebar shows the current dataset and analysis state. Results appear only after a successful run.
+
+1. In **Upload & Preview**, choose **Synthetic samples** or **Upload CSV**. The app accepts one UTF-8 CSV with or without BOM, up to 20,000,000 bytes including the header and BOM, 100,000 logical data records and 100 columns.
+2. Review file identity, dimensions, SHA-256 and up to ten original logical records per page. Expand **Read raw values and whitespace** for quoted strings and escaped line breaks. Choose comma, semicolon or tab manually if Auto cannot identify one unambiguous separator. Explicit UTF-8 options must agree with the BOM. Correct malformed records in the source system and select the file again.
+3. In **Column Profile & Settings**, open **Decimals and missing values** to choose a decimal point or comma. Enter one marker per line. Column-specific lists replace the file defaults for those columns. Blanks are missing. Matching is case-sensitive after trimming. Zero is protected. Negative readings are data by default. To use an exact sentinel such as `-9999`, select the specific column under **Use different markers for these columns** and list it there. `-9999.0` remains distinct. `NA` remains literal by default. No thousands separators are inferred.
+4. Compare suggested and approved types in the column profile. The ratio is finite conversions divided by non-missing cells across all records. Numeric suggestions start at 80% unless time or identifier evidence intervenes. Review ambiguous and mixed columns. The sample Signal column is deliberately mixed. Choose **Override column types**, select Signal and set it to Numeric to designate it as a measurement.
 5. Choose measurements and an optional numeric or date/time axis. Type any required names in **Required columns** and press Enter. Missing names block configuration. Choose automatic IQR, disabled or two finite inclusive manual bounds per measurement. Enter bounds using the file decimal convention. Try [0, 100] for the SRS sample.
-6. Select **Run Analysis**. All logical records are checked, including records beyond the ten-row preview. Review the cell counts, status counts, measurement statistics, criteria and the first ten records and issues. Change settings and run again to compare results. A settings change clears the old result.
+6. Select **Run Analysis**. This checks the entire file and opens **Overview**. Changing a scientific rule clears the previous results. Review the new settings and run again.
 7. Replacing the file clears file-specific choices. Removing the upload or switching sources discards the current data from the app's session state. Reloading after a disconnect may require selecting the file again.
 
 Do not use a public deployment for private research data. Run from the repository root with the supplied configuration. Uploads are interpreted locally in memory. The app has no private-data cache or automatic save. See [decisions and limitations](docs/DECISIONS.md) for the transport settings and scope of the checks.
+
+## Explore the results
+
+- **Overview** separates records, affected records and cell issues. Review primary row statuses, patterned issue bars for up to eight columns at a time, the column key, criteria and evaluation coverage.
+- **Quality Issues** combines column, primary row status, issue category, logical record and text filters with AND. Search matches a literal substring of the raw value, column, rule or reason, ignoring case. Reset to see all issues. The separate row table uses only status and record filters, so every reason remains available in **Record details**. Both tables page by ten.
+- **Statistical Analysis** compares both groups per measurement. An empty selection shows all approved measurements. Use the accompanying criteria and coverage to interpret each comparison.
+- **Visualizations** starts with logical record numbers. Select **Approved axis** for an increasing numeric or time axis. Time is relative to the first position in the window. Hover to see the source time. Unsuitable axes fall back to record numbers with an explanation.
+- Choose a **Record range** of up to 500 consecutive observations. Compare visible and total suspicious counts, or find a flagged record with the issue filters. Circles show screened, unflagged readings, diamonds mark suspicious readings, and open squares mean unevaluated. Dashed lines show available inclusive limits. Breaks preserve missing and invalid cells. Use the Plotly toolbar to zoom, pan or reset. **Inspect chart data** shows original values even when the scale prevents reliable plotting.
 
 ## Interpret an analysis
 
@@ -55,7 +65,7 @@ After **Run Analysis**, use the separate **Correction Recommendations** section.
 3. Filter by issue type and method. Browse up to 50 notes per page and select a note to inspect its original text, rationale, evidence and limitations. You can copy an alternative manually. No change is applied or included in statistics.
 4. Use **Run Analysis** again to refresh the analysis and reset estimation to Disabled. Changing recommendation settings alone clears old notes and retains the current analysis.
 
-Median needs at least five finite, evaluated, unflagged observations from the same measurement. It can address missing values or plain nonnumeric text. Linear interpolation needs a strictly increasing approved numeric or ISO date/time axis and two eligible immediate neighbors around one missing cell. No extrapolation or filling consecutive gaps. Suspect readings warrant review. The engine never estimates an outlier. An estimate is **not an observed measurement**. Check the scientific assumptions before using it.
+Median needs at least five finite, evaluated, unflagged observations from the same measurement. It can address missing values or plain nonnumeric text. Linear interpolation needs a strictly increasing approved numeric or ISO date/time axis and two eligible immediate neighbors around one missing cell. No extrapolation or filling consecutive gaps. Suspect readings warrant review. The engine never estimates an outlier. Every numerical alternative carries the label **Estimated — Not an observed measurement**. Check the scientific assumptions before using it.
 
 For a quick walkthrough choose **Environmental observations**, select only `AirTemp_C` and the `ObservedAt` axis, leave Automatic IQR enabled and run analysis. With estimation disabled expect three source reviews. Choose Median for `AirTemp_C` to see 13 for the missing and text entries. Switch to Linear interpolation for the same column to see 12.5 for the gap only. The reading 32 remains under review.
 
@@ -88,4 +98,4 @@ With the application running, use another terminal in the same folder for the tw
 .\.venv\Scripts\python.exe scripts/check_local.py
 ```
 
-The M4 suite covers the recommendation engine, scientific fixtures, lifecycle and UI alongside the unchanged M1–M3 tests. See [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.
+The M5 suite adds Plotly, dashboard, review, theme and interaction checks to the unchanged M1–M4 tests. See [M5 verification](docs/M5_VERIFICATION_REPORT.md), [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.

@@ -1,5 +1,13 @@
 # SDQC implementation status
 
+## Current handoff · 16 December 2026 · M5 COMPLETE
+
+M4 approved. Eight guided views now cover local input through independent recommendation review. The [M5 report](M5_VERIFICATION_REPORT.md) includes actual browser captures, automated results, interim failures, plot timings, limitations and per-commit verification. See [D21–D24](DECISIONS.md) and [coverage](TRACEABILITY.md). Earlier handoffs below describe their own milestones.
+
+- The full implementation passed 374 tests including the 342 retained tests. Python 3.11.17, all 40 locked versions, analysis 0.3.1, recommendations 0.4.0 and the SRS fingerprint are unchanged.
+- T09 passed. T01, T03, T07, T10, T13, T14 and T16 passed within the M5 UI boundary. The application offers no result downloads or automatic corrections.
+- Stop for owner review. M6 requires explicit authorization. Recheck the checkout, live private remote and full suite before work. Use the current analysis and separately bound recommendations for M6. T12, download invalidation and full T16 remain open. Formal performance, release QA and user acceptance remain pending. Retain the [continuous publication policy](../AGENTS.md).
+
 ## Current handoff · 15 December 2026 · M4 COMPLETE
 
 M3 approved with the D17 column-specific negative sentinel clarification. Independent recommendations, opt-in median and interpolation, formatting, review guidance, abstention, session checks and the separate review section are implemented. The [verification report](M4_VERIFICATION_REPORT.md) records exact files, commands, corrected new test expectations, scientific controls, browser findings, timing and remote publication. [Traceability](TRACEABILITY.md) and [decisions](DECISIONS.md) define the scope.

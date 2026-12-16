@@ -1,5 +1,20 @@
 # SDQC requirements and verification matrix
 
+## Current coverage · M5 · 16 December 2026
+
+This section updates the historical entries below. [M5 verification](M5_VERIFICATION_REPORT.md) records Chrome workflows A–E and the test and publication evidence. All earlier tests remain in place.
+
+| Requirement scope | Implementation and focused evidence | M5 outcome |
+|---|---|---|
+| Intake · FR-01–FR-06, BR-02–BR-03, T01–T03 | `intake_ui.py`, `review_ui.py`, `test_preview_pages.py` and `test_workspace.py`. Raw pages, type overrides, manual limits, recovery. A, B, D, E. | UI passed |
+| Dashboard and detail · FR-08–FR-11, FR-13–FR-14, T04–T07 | `analysis_ui.py`, `issues_ui.py`, `test_overview.py`, `test_issue_review.py`. Canonical totals, precedence, all reasons and pages, combined and reset filters. A–D. | Passed |
+| Group summaries · FR-12, BR-04–BR-05, T08 | `analysis_ui.py`, `test_comparison.py`. Both groups, sample sizes, limitations, N/A, criteria and coverage. A–C. | Passed |
+| Scientific plots · FR-15, T09 | `sdqc/visualization.py`, `chart_ui.py`, `test_visualization.py`, `test_chart_ui.py`. Record references, approved axes and fallback, distinct states, gaps, canonical limits, extreme scales, bounded ranges. A–C. | **Passed** |
+| Separate review · FR-16–FR-18, BR-06, T10–T11 | `recommendation_ui.py`, `test_note_review.py` and retained M4 tests. Opt-in, copy, supporting evidence, labels, filters and abstention. A–C. | Passed through review |
+| Session, errors and integrity · FR-07, FR-21, BR-01, BR-07, NFR-01–02, NFR-05–06, NFR-10–11, T13–T14 | `app.py`, `test_workspace.py`, chart failure tests, retained session and fixture tests. File/rule replacement, safe failure, stable bytes, unchanged scientific results. A, B, D, E. | UI and engine passed. Download checks pending |
+| Usability and maintenance · NFR-07–08 | `workspace_ui.py`, `workspace.css`, `test_themes.py`, `test_workspace.py`. Six widths, keyboard and two themes. E. | Checked within documented scope |
+| Release gates · FR-19–FR-20, NFR-03–04, NFR-09, T12, T15–T16 | M5 Windows flow ends at independent review. Bounded plot timings are preliminary. | T16 through review passed. Exports pending M6. Formal performance pending M7 |
+
 ## Current coverage · M4 · 15 December 2026
 
 The [M4 report](M4_VERIFICATION_REPORT.md) supplements M3. All 225 earlier tests are retained. No historical SRS matrix rows have been rewritten.
