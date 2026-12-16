@@ -5,6 +5,8 @@ from itertools import islice
 
 import streamlit as st
 
+from table_ui import result_table
+
 from chart_ui import criterion_range
 from sdqc.models import AnalysisResult, QualityIssue, Status
 
@@ -93,8 +95,16 @@ def issues_panel(result: AnalysisResult, *, visible: bool, revision: int) -> Non
     count = total if filters == Filters() else sum(1 for _ in filters.issues(result))
     start = _offset("Matching cell issues", count, total, prefix + "issues")
     if count:
-        issues = islice(filters.issues(result), start, start + SIZE)
-        st.dataframe([_cell(i) for i in issues], hide_index=True, width="stretch")
+        issues = list(islice(filters.issues(result), start, start + SIZE))
+        result_table([_cell(i) for i in issues])
+        if visible:
+            with st.expander("Read full issues on this page"):
+                st.caption("Quoted values preserve spaces and line breaks. '' is an empty cell.")
+                for issue in issues:
+                    st.text(f"Record {issue.row_number} · {issue.column!r} · {issue.category.value}")
+                    st.text(f"Original value {issue.raw!r}\n{issue.rule} · {issue.reason}")
+                    if issue.criterion:
+                        st.text(f"Range {criterion_range(issue.criterion)} · {issue.criterion.note}")
     elif not total:
         st.success("No issues detected under these settings.")
     else:
@@ -107,11 +117,11 @@ def issues_panel(result: AnalysisResult, *, visible: bool, revision: int) -> Non
         st.markdown("No records match that primary status and record number.")
         return
     entries = list(islice(filters.rows(result), start, start + SIZE))
-    st.dataframe([
+    result_table([
         {"Record": row.row_number, "Primary status": row.status.value, "Issues": len(row.issues),
          "All reasons": " | ".join(f"{i.column} · {i.category.value} · {i.reason}" for i in row.issues)}
         for row in entries
-    ], hide_index=True, width="stretch")
+    ])
     if visible:
         st.subheader("Record details")
         record = st.selectbox("Inspect record", [r.row_number for r in entries], index=0,

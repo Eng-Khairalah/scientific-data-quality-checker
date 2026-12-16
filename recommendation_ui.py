@@ -4,6 +4,8 @@ from itertools import islice
 
 import streamlit as st
 
+from table_ui import result_table
+
 from sdqc.models import InputError, Status
 from sdqc.recommendations import (
     InterpolationEvidence, MedianEvidence, Recommendation, RecommendationKind as Kind,
@@ -80,13 +82,13 @@ def _show(result: RecommendationResult, key: str) -> None:
         st.caption("One matching recommendation.")
     else:
         st.caption(f"Showing {start + 1}–{start + len(notes)} of {count} matching recommendations.")
-    st.dataframe([{
+    result_table([{
         "Record": n.row_number, "Column": n.column, "Original value": n.raw,
         "Issue type": _type(n), "Recommendation": n.kind.value,
         "Suggested value": _suggestion(n), "Method": n.method.value,
         "Rationale": n.rationale, "Limitations": n.limitation,
         "Evidence": _evidence(n), "Reason if unavailable": n.abstention_reason or "",
-    } for n in notes], hide_index=True, width="stretch")
+    } for n in notes])
     st.caption(f"Page {page} of {(count + PAGE_SIZE - 1) // PAGE_SIZE} · "
                "Filters affect this review only.")
     with st.container(border=True):

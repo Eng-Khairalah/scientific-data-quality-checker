@@ -119,13 +119,17 @@ def parse_source(state: Session) -> Dataset:
         preview, columns=data.headers, dtype=object,
         index=pd.RangeIndex(start + 1, start + len(preview) + 1, name=label),
     )
-    st.dataframe(table, hide_index=False, width="stretch")
+    st.dataframe(
+        table, hide_index=False, width="stretch", row_height=41,
+        column_config={i + 1: st.column_config.TextColumn(width=158)
+                       for i in range(len(data.headers))},
+    )
     st.caption(f"Records {start + 1:,}–{start + len(preview):,} of {rows:,} · "
                "Original text in file order. A multiline cell belongs to one logical record.")
     inspector = st.expander("Read raw values and whitespace", key=key + "-inspect", on_change="rerun")
     if inspector.open:
         with inspector:
-            st.markdown("Quoted strings show spaces and escaped line breaks.")
+            st.markdown("Quoted strings show spaces and escaped line breaks. '' is an empty cell.")
             for i, row in enumerate(preview, start + 1):
                 st.text(f"Record {i}  ·  " + "  |  ".join(
                     f"{name!r} = {value!r}" for name, value in zip(data.headers, row)

@@ -2,6 +2,8 @@
 
 import streamlit as st
 
+from table_ui import result_table
+
 from sdqc.models import AnalysisResult
 from sdqc.session import Session
 from sdqc.visualization import column_issues, row_distribution
@@ -49,12 +51,12 @@ def statistics_panel(result: AnalysisResult, *, visible: bool) -> None:
                 "**B · Evaluated and unflagged** includes only readings checked and within limits.")
     st.caption("Both groups exclude missing cells, invalid text and estimates. "
                "N/A indicates an unavailable result. Compare values only in compatible units.")
-    st.dataframe(groups, hide_index=True, width="stretch")
+    result_table(groups)
     st.subheader("Applied criteria")
     for entry in criteria:
         count, finite = entry["Evaluated"], entry["Finite"]
         entry["Coverage"] = f"{count} / {finite}" if finite else "N/A"
-    st.dataframe(criteria, hide_index=True, width="stretch")
+    result_table(criteria)
     if visible:
         for column in result.columns:
             if column.series and (not selected or column.name in selected):
@@ -85,7 +87,7 @@ def overview(result: AnalysisResult, *, visible: bool) -> None:
     cov = m.coverage
     st.header("Overview")
     st.markdown(f":material/table_chart: **{m.total_rows:,}** logical records  ·  "
-                f"**{m.total_columns}** columns  ·  **{len(m.measurements)}** measurements  ·  "
+                f"**{m.total_columns}** columns  ·  Measurements **{len(m.measurements)}**  ·  "
                 f"Engine {result.engine_version}")
     with st.grid(4, min_column_width=145, gap="small", key="totals"):
         for key, label, count, icon in (
@@ -131,11 +133,11 @@ def overview(result: AnalysisResult, *, visible: bool) -> None:
                             f":violet[•] Suspicious **{m.suspicious_cells:,}**")
                 st.caption("Totals cover all columns. Expand the table for full names.")
     with st.expander("Cell counts by column"):
-        st.dataframe([
+        result_table([
             {"Index": i, "Column": col.name, "Missing": col.missing,
              "Invalid": col.invalid, "Suspicious": col.suspicious}
             for i, col in enumerate(result.columns, 1)
-        ], hide_index=True, width="stretch")
+        ])
         if visible:
             for i, col in enumerate(result.columns, 1):
                 st.text(f"{i} · {col.name!r}")
@@ -145,12 +147,12 @@ def overview(result: AnalysisResult, *, visible: bool) -> None:
     if cov.fraction is not None:
         st.progress(cov.fraction)
     if m.measurements:
-        st.dataframe([{
+        result_table([{
             "Measurement": c.name, "Criterion": c.series.criterion.method.value,
             "Inclusive range": criterion_range(c.series.criterion),
             "Evaluated": c.series.criterion.coverage.evaluated,
             "Unevaluated": c.series.criterion.coverage.unevaluated,
-        } for c in result.columns if c.series], hide_index=True, width="stretch")
+        } for c in result.columns if c.series])
     for note in result.limitations:
         st.text(note)
 

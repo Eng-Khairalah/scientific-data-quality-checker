@@ -2,6 +2,8 @@
 
 import streamlit as st
 
+from table_ui import result_table
+
 from sdqc.models import AnalysisResult, InputError, OutlierCriterionResult
 from sdqc.profiler import ColumnType
 from sdqc.visualization import WINDOW, distribution_plot, measurement_plot
@@ -108,7 +110,7 @@ def measurement_panel(result: AnalysisResult, revision: int) -> None:
             data.append({"Record": i + 1,
                          "Approved position": source[axis_index] if axis_index is not None else "N/A",
                          "Raw reading": source[column], "Evaluation": status})
-        st.dataframe(data, hide_index=True, width="stretch")
+        result_table(data)
     _distribution(result, name, first, last, key)
 
 

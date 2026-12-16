@@ -2,6 +2,8 @@
 
 import streamlit as st
 
+from table_ui import result_table
+
 from sdqc.config import Mode, Rule
 from sdqc.models import Dataset, InputError
 from sdqc.profiler import ColumnProfile, ColumnType
@@ -47,7 +49,7 @@ def _show_profiles(profiles: tuple[ColumnProfile, ...], approved: dict[str, Colu
         "Suggestions use all records. Numeric conversion is the finite share of "
         "non-missing cells. The 80% threshold is a starting point for review."
     )
-    st.dataframe(
+    result_table(
         [
             {
                 "Column": p.name,
@@ -63,7 +65,6 @@ def _show_profiles(profiles: tuple[ColumnProfile, ...], approved: dict[str, Colu
             }
             for p in profiles
         ],
-        hide_index=True, width="stretch",
     )
     with st.expander("Read the inference reasons"):
         for p in profiles:
