@@ -62,9 +62,44 @@ def _coordinates(result: AnalysisResult, records: range, approved: bool):
     )
 
 
+def _time_ticks(x, labels):
+    """Select actual source positions and keep offsets and subsecond digits intact."""
+    ticks = [0]
+    if len(x) > 1:
+        middle = min(range(len(x)), key=lambda i: abs(x[i] - x[-1] / 2))
+        if .32 <= x[middle] / x[-1] <= .68:
+            ticks.append(middle)
+        ticks.append(len(x) - 1)
+
+    def lines(stamp):
+        # prepare_axis has already checked the ISO grammar and time basis.
+        parts = []
+        if len(stamp) >= 10 and stamp[4] == "-":
+            parts.append(stamp[:10])
+            stamp = stamp[11:]
+        zone = ""
+        if stamp.endswith("Z"):
+            stamp, zone = stamp[:-1], "Z"
+        elif len(stamp) >= 11 and stamp[-6] in "+-":
+            stamp, zone = stamp[:-6], stamp[-6:]
+        if stamp:
+            parts.append(stamp[:8])
+            if len(stamp) > 8:
+                parts.append(stamp[8:])
+        if zone:
+            if zone == "Z":
+                parts[-1] += zone
+            else:
+                parts.append(zone)
+        return "<br>".join(parts)
+
+    return dict(tickmode="array", tickvals=[x[i] for i in ticks],
+                ticktext=[lines(labels[i]) for i in ticks], tickfont_size=12)
+
+
 def measurement_plot(
     result: AnalysisResult, name: str, *, approved_axis: bool = False,
-    first: int = 1, last: int | None = None,
+    first: int = 1, last: int | None = None, source_time: bool = True,
 ) -> MeasurementPlot:
     """Display consecutive observed records only. Never bridge a gap or sample flags."""
     if name not in result.metrics.measurements:
@@ -116,13 +151,18 @@ def measurement_plot(
         fig.add_hline(y=bound, line=dict(color="#B17409", width=2, dash="dash"), layer="below")
     # Include missing endpoints even when Plotly would otherwise trim the x domain.
     pad = (x[-1] - x[0]) * 0.05 if len(x) > 1 else max(abs(x[0]) * .05, .5)
-    fig.update_xaxes(title=title, range=[x[0] - pad, x[-1] + pad], nticks=5,
+    ticks = {}
+    if source_time and title.startswith("Elapsed"):
+        ticks = _time_ticks(x, labels)
+        title = "Source date" if title == "Elapsed days" else "Source time"
+    grid = "rgba(120,144,172,0.23)"
+    fig.update_xaxes(title=title, gridcolor=grid, automargin=True, **ticks, range=[x[0] - pad, x[-1] + pad], nticks=5,
                      tickformat="d" if title == "Logical record" else None,
                      dtick=1 if title == "Logical record" and len(x) < 5 else None)
-    fig.update_yaxes(title="Observed value", automargin=True)
+    fig.update_yaxes(title="Observed value", automargin=True, gridcolor=grid)
     fig.update_layout(
-        height=400, margin=dict(l=12, r=18, t=16, b=18), hovermode="closest",
-        legend=dict(orientation="h", y=-.24, yanchor="top", font_size=13),
+        height=415, margin=dict(l=8, r=18, t=18, b=12), hovermode="closest",
+        legend=dict(orientation="h", y=1.02, yanchor="bottom", font_size=14),
         font_size=14, showlegend=True, dragmode="zoom",
     )
     return MeasurementPlot(fig, first, last, flags, gaps, title, notice)

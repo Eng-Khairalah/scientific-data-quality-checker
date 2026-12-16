@@ -3,6 +3,7 @@
 import streamlit as st
 
 from sdqc.models import AnalysisResult, OutlierCriterionResult
+from sdqc.profiler import ColumnType
 from sdqc.visualization import WINDOW, measurement_plot
 
 
@@ -56,6 +57,13 @@ def measurement_panel(result: AnalysisResult, revision: int) -> None:
         st.caption("Choose a numeric or time axis in Settings to enable the second option.")
     else:
         st.text(f"Approved axis · {axis}")
+    source_time = True
+    if (mode == "Approved axis" and axis is not None
+            and result.config.columns[result.dataset.headers.index(axis)].kind == ColumnType.TIME):
+        source_time = st.segmented_control(
+            "Time labels", ["Source time", "Elapsed"], default="Source time", required=True,
+            key=key + "time", help="Keep original timestamps or show time since the window start.",
+        ) == "Source time"
     total = len(result.rows)
     first, last = 1, min(WINDOW, total)
     with st.expander("Record range", expanded=total > WINDOW):
@@ -69,14 +77,14 @@ def measurement_panel(result: AnalysisResult, revision: int) -> None:
     st.text(f"Observed measurement · {name}")
     try:
         plot = measurement_plot(result, name, approved_axis=mode == "Approved axis",
-                                first=first, last=last)
+                                first=first, last=last, source_time=source_time)
     except Exception:
         st.error("Cannot prepare this chart. Review the values below or select a different range.")
     else:
         st.markdown(f"**Records {first:,}–{last:,} of {total:,}** · {plot.gaps:,} gaps · "
                     f"{plot.flagged:,} of {series.criterion.coverage.flagged:,} suspicious readings in range")
         if plot.notice:
-            if plot.axis.startswith("Elapsed"):
+            if plot.axis.startswith(("Elapsed", "Source")):
                 st.caption(plot.notice)
             else:
                 st.info(plot.notice)
