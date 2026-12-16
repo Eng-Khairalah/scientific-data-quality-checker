@@ -1,5 +1,21 @@
 # SDQC technical decisions
 
+## M5.1 presentation refinements · 16 December 2026
+
+D21–D24 remain in force with the display changes below. See the [UI refinement report](UI_REFINEMENT_REPORT.md).
+
+### D25 · Compact navigation and result tables
+
+Keep one native selection across Data, Analysis and Output so navigation cannot trigger scientific actions. The sidebar uses local Material Symbols. The group captions follow the eight-view order. Keep that order and the CSS grouping rules in sync. The compact tabs remain accessible on narrow screens. The version badge identifies the UI milestone. The analysis and recommendation versions remain independent.
+
+Derive record shares from all logical records, and evaluation coverage from finite readings. Display N/A for a zero denominator. Avoid rounding tiny nonzero shares to 0% or partial coverage to 100%. The cell issue count has no row percentage. [Table presentation](../table_ui.py) uses status tags only for controlled result fields. Raw previews use text, independent of header names. Full reasons, quoted originals and separate copyable suggestions stay available.
+
+### D26 · Plot labels and descriptive distributions
+
+Keep column IDs for alignment inside Plotly. Show bounded, escaped source names on ticks and hover. Abbreviations reference the complete numbered name list. Source times default to at most three actual positions on the validated elapsed axis. Preserve fractional digits, calendar dates and explicit offsets. Keep elapsed days or seconds selectable. No browser date conversion or invented timestamp is required.
+
+Histogram and Box plot are opt-in views of the same contiguous record window and one measurement at a time. Include every finite observation, including zero, flagged and unevaluated readings. Exclude estimates and gaps. Require at least four finite observations and two distinct values to avoid an uninformative plot. This display policy never affects analysis eligibility, automatic IQR, manual criteria or statistics. Plotly uses automatic count bins and linear box quartiles. The distribution has no authority to classify a reading.
+
 ## M5 presentation decisions · 16 December 2026
 
 M4 was approved. D17–D20 and the scientific definitions remain in effect. See the [M5 evidence](M5_VERIFICATION_REPORT.md) for browser results and limitations.

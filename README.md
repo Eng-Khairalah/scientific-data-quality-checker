@@ -1,6 +1,6 @@
 # Scientific Data Quality Checker
 
-**M5 · Dashboard and scientific visualization.** Review a local CSV, approve the scientific rules, inspect the resulting observations and review suggestions separately. The [M5 verification report](docs/M5_VERIFICATION_REPORT.md) includes browser evidence and limitations. **Reports & Export** describes the pending M6 downloads.
+**M5.1 · Scientific review workspace.** Review a local CSV, approve the scientific rules, inspect the resulting observations and review suggestions separately. See the [interface guide and verification](docs/UI_REFINEMENT_REPORT.md) for comparisons, browser evidence and limitations. **Reports & Export** describes the pending M6 downloads.
 
 ## Windows setup
 
@@ -28,7 +28,7 @@ Open [the local application](http://127.0.0.1:8501) in a browser. The server is 
 
 ## Review a CSV
 
-Use the sidebar or the compact tabs when it is collapsed. Choose Light, Dark or System from the Streamlit main menu. The sidebar shows the current dataset and analysis state. Results appear only after a successful run.
+Use the Data, Analysis and Output groups in the sidebar or the compact tabs when the sidebar is collapsed. Choose Light, Dark or System from the Streamlit main menu. The sidebar shows the current dataset and analysis state. Results appear only after a successful run.
 
 1. In **Upload & Preview**, choose **Synthetic samples** or **Upload CSV**. The app accepts one UTF-8 CSV with or without BOM, up to 20,000,000 bytes including the header and BOM, 100,000 logical data records and 100 columns.
 2. Review file identity, dimensions, SHA-256 and up to ten original logical records per page. Expand **Read raw values and whitespace** for quoted strings and escaped line breaks. Choose comma, semicolon or tab manually if Auto cannot identify one unambiguous separator. Explicit UTF-8 options must agree with the BOM. Correct malformed records in the source system and select the file again.
@@ -42,11 +42,12 @@ Do not use a public deployment for private research data. Run from the repositor
 
 ## Explore the results
 
-- **Overview** separates records, affected records and cell issues. Review primary row statuses, patterned issue bars for up to eight columns at a time, the column key, criteria and evaluation coverage.
-- **Quality Issues** combines column, primary row status, issue category, logical record and text filters with AND. Search matches a literal substring of the raw value, column, rule or reason, ignoring case. Reset to see all issues. The separate row table uses only status and record filters, so every reason remains available in **Record details**. Both tables page by ten.
+- **Overview** separates records, affected records and cell issues. Review primary row statuses, patterned issue bars for up to eight columns at a time, source column names, criteria and evaluation coverage. Abbreviated labels include the column position. Expand **Cell counts by column** to see complete names. The valid and affected shares use all records. Coverage uses finite readings.
+- **Quality Issues** combines column, primary row status, issue category, logical record and text filters with AND. Search matches a literal substring of the raw value, column, rule or reason, ignoring case. Reset to see all issues. The separate row table uses only status and record filters, so every reason remains available in **Record details**. Both tables page by ten. Expand **Read full issues on this page** for unabridged reasons and quoted originals.
 - **Statistical Analysis** compares both groups per measurement. An empty selection shows all approved measurements. Use the accompanying criteria and coverage to interpret each comparison.
-- **Visualizations** starts with logical record numbers. Select **Approved axis** for an increasing numeric or time axis. Time is relative to the first position in the window. Hover to see the source time. Unsuitable axes fall back to record numbers with an explanation.
+- **Visualizations** starts with logical record numbers. Select **Approved axis** for an increasing numeric or time axis. Time labels default to the source date or time, including any supplied offset. Select **Elapsed** for days or seconds from the start of the window. Hover for the exact source timestamp. Unsuitable axes fall back to record numbers with an explanation.
 - Choose a **Record range** of up to 500 consecutive observations. Compare visible and total suspicious counts, or find a flagged record with the issue filters. Circles show screened, unflagged readings, diamonds mark suspicious readings, and open squares mean unevaluated. Dashed lines show available inclusive limits. Breaks preserve missing and invalid cells. Use the Plotly toolbar to zoom, pan or reset. **Inspect chart data** shows original values even when the scale prevents reliable plotting.
+- **Measurement distribution** offers a histogram or box plot of the selected window. Both include all finite observations of one measurement, including flagged and unevaluated values. They exclude estimates, missing and invalid cells. Choose a window with at least four finite observations and two distinct values. The box plot uses descriptive quartiles. Scientific classifications come from the applied criterion.
 
 ## Interpret an analysis
 
@@ -62,7 +63,7 @@ After **Run Analysis**, use the separate **Correction Recommendations** section.
 
 1. Leave **Estimation method** on **Disabled** and select **Generate Recommendations** for source review and optional whitespace notes. The reference example above produces three source reviews and no estimates.
 2. For an optional estimate select **Median** or **Linear interpolation** and explicitly choose the measurements. One method applies to the selected measurements for that generation. Other columns receive review guidance only. Generate again after changing any recommendation setting.
-3. Filter by issue type and method. Browse up to 50 notes per page and select a note to inspect its original text, rationale, evidence and limitations. You can copy an alternative manually. No change is applied or included in statistics.
+3. Filter by issue type and method. Browse up to 50 notes per page and select a note by record, issue and method. Compare the quoted original with the separate suggestion and review the rationale, evidence and limitations. You can copy an alternative manually. No change is applied or included in statistics.
 4. Use **Run Analysis** again to refresh the analysis and reset estimation to Disabled. Changing recommendation settings alone clears old notes and retains the current analysis.
 
 Median needs at least five finite, evaluated, unflagged observations from the same measurement. It can address missing values or plain nonnumeric text. Linear interpolation needs a strictly increasing approved numeric or ISO date/time axis and two eligible immediate neighbors around one missing cell. No extrapolation or filling consecutive gaps. Suspect readings warrant review. The engine never estimates an outlier. Every numerical alternative carries the label **Estimated — Not an observed measurement**. Check the scientific assumptions before using it.
@@ -98,4 +99,4 @@ With the application running, use another terminal in the same folder for the tw
 .\.venv\Scripts\python.exe scripts/check_local.py
 ```
 
-The M5 suite adds Plotly, dashboard, review, theme and interaction checks to the unchanged M1–M4 tests. See [M5 verification](docs/M5_VERIFICATION_REPORT.md), [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.
+The M5.1 suite extends M5 with navigation, labels, distributions, table presentation and recommendation detail checks. See [M5 verification](docs/M5_VERIFICATION_REPORT.md), [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.

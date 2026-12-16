@@ -1,5 +1,13 @@
 # SDQC implementation status
 
+## Current handoff · 16 December 2026 · M5.1 COMPLETE
+
+The interface refinement is complete. See the [UI refinement report](UI_REFINEMENT_REPORT.md), [decisions](DECISIONS.md) and [traceability](TRACEABILITY.md). The earlier M5 handoff below is historical. Grouped navigation, responsive metric cards, safe source labels, source and elapsed time, descriptive plots, read-only grids and recommendation details use the existing scientific architecture.
+
+- The full suite passed 390 tests, including the unchanged 374-test baseline. The 40 locked packages matched. No scientific engine or SRS change.
+- Real Chrome checks covered both themes, six viewport widths, keyboard navigation and emulated touch on compact tabs. See the report for limitations.
+- Stop after M5.1 for owner review. Result exports remain scheduled for M6 with explicit authorization. The existing [Git policy](../AGENTS.md) applies.
+
 ## Current handoff · 16 December 2026 · M5 COMPLETE
 
 M4 approved. Eight guided views now cover local input through independent recommendation review. The [M5 report](M5_VERIFICATION_REPORT.md) includes actual browser captures, automated results, interim failures, plot timings, limitations and per-commit verification. See [D21–D24](DECISIONS.md) and [coverage](TRACEABILITY.md). Earlier handoffs below describe their own milestones.

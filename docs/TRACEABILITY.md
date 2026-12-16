@@ -1,5 +1,17 @@
 # SDQC requirements and verification matrix
 
+## Current coverage · M5.1 · 16 December 2026
+
+[UI refinement evidence](UI_REFINEMENT_REPORT.md) supplements M5 without changing scientific definitions, resource limits or export scope.
+
+| Scope | Checks | Outcome |
+|---|---|---|
+| FR-01–07, FR-21, NFR-07–08, T01, T03, T13 | `test_shell_ui.py`, preserved navigation and session tests, narrow and wide browser views | Retained local session, compact controls and actionable states |
+| FR-12–14, T07–08 | `test_dashboard_labels.py`, `test_scientific_tables.py`, overview and comparison regressions | Denominators, bounded pages, controlled status labels, complete reasons and unmodified raw cells |
+| FR-15, T09 | `test_time_labels.py`, `test_distributions.py`, original Plotly tests and actual Chrome plots | Source and elapsed time, offset order, true gaps, unchanged flags and criteria, windowed distributions |
+| FR-16–18, BR-01, BR-06–07, T10–11, T14 | `test_recommendation_detail.py`, existing recommendation and scientific fixtures | Opt-in estimates, readable originals and reasons, independent results and unchanged inputs |
+| FR-19–20, T12, T15–16 | No report or export implementation in baseline or M5.1 | Download-specific checks pending M6. Formal performance pending M7 |
+
 ## Current coverage · M5 · 16 December 2026
 
 This section updates the historical entries below. [M5 verification](M5_VERIFICATION_REPORT.md) records Chrome workflows A–E and the test and publication evidence. All earlier tests remain in place.
