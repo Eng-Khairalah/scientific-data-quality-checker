@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from hashlib import sha256
+import re
 
 if TYPE_CHECKING:
     from .config import AnalysisConfig, Mode
@@ -38,6 +39,12 @@ class Source:
             raise TypeError("Expected immutable bytes.")
         if self.size > MAX_BYTES:
             raise InputError("File exceeds 20,000,000 bytes. Choose a smaller CSV.")
+        # Never display an uploaded directory. Keep literal closing tags as inert
+        # filename text (a slash inside a closing tag is not a path separator).
+        leaf = re.split(r"\\|(?<!<)/", self.name)[-1]
+        leaf = re.sub(r"^[A-Za-z]:", "", leaf)
+        leaf = re.sub(r"[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]", "_", leaf)
+        object.__setattr__(self, "name", leaf)
         if not self.name.lower().endswith(".csv"):
             raise InputError("Choose a CSV file with a .csv extension.")
         if not self.raw:

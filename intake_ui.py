@@ -52,7 +52,7 @@ def select_source(state: Session) -> bool:
             raise InputError("File exceeds 20,000,000 bytes. Choose a smaller CSV.")
         if state.source is None:
             state.replace(upload.name, upload.getvalue())
-        st.text(upload.name)
+        st.text(state.source.name)
         return True
 
     st.caption("Synthetic data · M1 sample library")

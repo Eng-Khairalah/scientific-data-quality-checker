@@ -208,7 +208,8 @@ class HtmlReportArtifact:
 
 def safe_export_filename(source_name: str, suffix: str) -> str:
     """Derive a safe deterministic export filename without path separators or unsafe characters."""
-    if not isinstance(source_name, str) or not isinstance(suffix, str) or not suffix:
+    if (not isinstance(source_name, str) or not isinstance(suffix, str)
+            or not re.fullmatch(r"_[A-Za-z0-9_-]{1,60}\.(?:csv|html)", suffix)):
         raise InputError("Provide a valid export filename suffix.")
     # Strip both Windows and POSIX directory components so untrusted names stay flat.
     base = PureWindowsPath(PurePosixPath(source_name).name).name
@@ -219,7 +220,10 @@ def safe_export_filename(source_name: str, suffix: str) -> str:
         cleaned = "dataset"
     if len(cleaned) > 80:
         cleaned = cleaned[:80].rstrip("._-") or "dataset"
-    return f"{cleaned}{suffix}"
+    filename = f"{cleaned}{suffix}"
+    if re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", filename.split(".")[0], re.I):
+        filename = "_" + filename
+    return filename
 
 
 def resolve_annotation_columns(
