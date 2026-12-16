@@ -9,6 +9,7 @@ from datetime import datetime
 from enum import StrEnum
 from hashlib import sha256
 from html import escape
+from itertools import islice
 import io
 import json
 from pathlib import PurePosixPath, PureWindowsPath
@@ -16,7 +17,7 @@ import re
 
 from .models import (
     DELIMITERS, ENGINE_VERSION, AnalysisResult, InputError,
-    OutlierCriterionResult, QualityMetrics, RowResult, Status,
+    OutlierCriterionResult, RowResult, Status,
 )
 from .recommendations import (
     RECOMMENDATION_VERSION, InterpolationEvidence, MedianEvidence,
@@ -26,7 +27,8 @@ from .report_charts import (
     render_column_issues_svg, render_distribution_svg,
     render_measurement_trend_svg, render_row_status_svg,
 )
-from .visualization import INVALID, MISSING, REVIEW, VALID, WINDOW
+from .report_style import brand_svg, report_css
+from .visualization import WINDOW
 
 REPORTING_VERSION = "0.6.0"
 DEFAULT_STATUS_COLUMN = "quality_status"
@@ -505,428 +507,10 @@ def _rec_evidence(note: Recommendation) -> str:
     return str(ev)
 
 
-def _report_css() -> str:
-    return f"""
-:root {{
-  --navy: #152943;
-  --blue: #2259CE;
-  --teal: #0E7490;
-  --bg: #F4F7FB;
-  --surface: #FFFFFF;
-  --surface-alt: #EFF4FB;
-  --border: #C7D5E6;
-  --text: #152943;
-  --muted: #4B637E;
-  --valid: {VALID};
-  --missing: {MISSING};
-  --invalid: {INVALID};
-  --review: {REVIEW};
-}}
-* {{ box-sizing: border-box; }}
-html, body {{
-  margin: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}}
-.report-shell {{
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 24px 20px 44px;
-}}
-.print-bar {{
-  background: #E8F0FE;
-  border: 1px solid #B6CCF5;
-  color: var(--navy);
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  font-size: 13px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}}
-.report-header {{
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 4px solid var(--blue);
-  border-radius: 10px;
-  padding: 20px 22px;
-  margin-bottom: 18px;
-}}
-.brand-row {{
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}}
-.brand-mark {{
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}}
-.brand-text {{
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--blue);
-}}
-h1 {{
-  margin: 0 0 6px;
-  font-size: 26px;
-  line-height: 1.25;
-  color: var(--navy);
-}}
-h2 {{
-  margin: 0 0 12px;
-  font-size: 18px;
-  color: var(--navy);
-  border-bottom: 2px solid var(--surface-alt);
-  padding-bottom: 6px;
-}}
-h3 {{
-  margin: 14px 0 8px;
-  font-size: 15px;
-  color: var(--navy);
-}}
-.section {{
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 18px 20px;
-  margin-bottom: 16px;
-}}
-.meta-grid {{
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px 16px;
-  margin-top: 12px;
-}}
-.meta-item {{
-  background: var(--surface-alt);
-  border: 1px solid #DCE6F2;
-  border-radius: 7px;
-  padding: 8px 11px;
-}}
-.meta-label {{
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}}
-.meta-value {{
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}}
-.kpi-grid {{
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-  gap: 12px;
-  margin: 10px 0 14px;
-}}
-.kpi-card {{
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--blue);
-  border-radius: 8px;
-  padding: 10px 12px;
-  break-inside: avoid;
-}}
-.kpi-valid {{ border-top-color: var(--valid); }}
-.kpi-missing {{ border-top-color: var(--missing); }}
-.kpi-invalid {{ border-top-color: var(--invalid); }}
-.kpi-review {{ border-top-color: var(--review); }}
-.kpi-teal {{ border-top-color: var(--teal); }}
-.kpi-label {{
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 600;
-}}
-.kpi-val {{
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--navy);
-  margin: 2px 0;
-}}
-.kpi-sub {{
-  font-size: 11.5px;
-  color: var(--muted);
-}}
-.table-wrap {{
-  overflow-x: auto;
-  margin: 10px 0 14px;
-}}
-table {{
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}}
-thead {{
-  display: table-header-group;
-}}
-th, td {{
-  border: 1px solid #D4DFEC;
-  padding: 7px 9px;
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}}
-th {{
-  background: #E8EFF8;
-  color: var(--navy);
-  font-weight: 700;
-}}
-tbody tr:nth-child(even) {{
-  background: #FAFBFD;
-}}
-tr {{
-  break-inside: avoid;
-}}
-.num {{
-  text-align: right;
-  white-space: nowrap;
-}}
-code.raw-cell, code.mono {{
-  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
-  font-size: 12px;
-  background: #EFF4FB;
-  border: 1px solid #D5E0EE;
-  border-radius: 4px;
-  padding: 1px 5px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}}
-code.raw-empty {{
-  color: var(--muted);
-  font-style: italic;
-}}
-.badge {{
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}}
-.badge-valid {{ background: #E3F6EE; color: #055E40; border: 1px solid #A4DFC6; }}
-.badge-missing {{ background: #FEF3DC; color: #7C5004; border: 1px solid #F2CE85; }}
-.badge-invalid {{ background: #FDE7E7; color: #962222; border: 1px solid #F3B1B1; }}
-.badge-review {{ background: #F1EBFE; color: #5932B5; border: 1px solid #CBB6FA; }}
-.badge-format {{ background: #E6F0FD; color: #194CA8; border: 1px solid #B2CEFA; }}
-.badge-estimate {{ background: #FFF2E0; color: #8A4B00; border: 1px solid #F6C88A; }}
-.badge-abstain {{ background: #EDF1F6; color: #3D4E63; border: 1px solid #C6D1DE; }}
-.badge-neutral {{ background: #EDF1F6; color: #33465D; border: 1px solid #C6D1DE; }}
-.callout {{
-  border-left: 4px solid var(--blue);
-  background: #F0F5FD;
-  padding: 10px 14px;
-  border-radius: 6px;
-  margin: 10px 0;
-  font-size: 13px;
-}}
-.callout-warn {{
-  border-left-color: var(--missing);
-  background: #FFF9EB;
-  color: #5E3F04;
-}}
-.callout-rec {{
-  border-left-color: var(--teal);
-  background: #EFF9FB;
-}}
-.chart-grid {{
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 16px;
-  margin-top: 10px;
-}}
-.chart-card {{
-  border: 1px solid #D5E0EE;
-  border-radius: 8px;
-  padding: 12px 14px;
-  background: #FFFFFF;
-  margin-bottom: 14px;
-  break-inside: avoid;
-}}
-.chart-title {{
-  font-weight: 700;
-  color: var(--navy);
-  margin-bottom: 4px;
-}}
-.chart-meta {{
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 8px;
-}}
-.chart-empty {{
-  padding: 14px;
-  background: var(--surface-alt);
-  border-radius: 6px;
-  color: var(--muted);
-  font-size: 13px;
-}}
-.muted {{ color: var(--muted); font-size: 12.5px; }}
-ul.clean-list {{
-  margin: 8px 0;
-  padding-left: 20px;
-}}
-ul.clean-list li {{
-  margin-bottom: 5px;
-}}
-@media (max-width: 600px) {{
-  .report-shell, .report-header, .section, .chart-card {{ padding: 10px; }}
-  .meta-grid {{ grid-template-columns: minmax(0, 1fr); }}
-  .kpi-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
-  .brand-mark {{ min-width: 0; }}
-  h1 {{ font-size: 22px; }}
-}}
-@media print {{
-  .table-wrap {{ overflow: visible; }}
-  table {{ table-layout: fixed; font-size: 9px; }}
-  th, td {{ padding: 3px; }}
-  .num, .badge, code.raw-cell {{ white-space: pre-wrap; font-size: 9px; }}
-  .badge {{ padding: 1px; }}
-  .section, .report-header {{ padding: 8px; }}
-  .chart-grid {{ display: block; }}
-  .preview th:first-child {{ width: 8%; }}
-
-  @page {{ margin: 14mm; }}
-  html, body {{
-    background: #FFFFFF !important;
-    color: #111827 !important;
-    font-size: 11.5px;
-  }}
-  .report-shell {{
-    max-width: 100%;
-    padding: 0;
-  }}
-  .no-print {{ display: none !important; }}
-  .section, .report-header, .chart-card {{
-    box-shadow: none !important;
-    border-color: #CBD5E1 !important;
-  }}
-  .section {{
-    break-inside: auto;
-    page-break-inside: auto;
-  }}
-  h2, h3 {{
-    break-after: avoid;
-    page-break-after: avoid;
-  }}
-  .chart-card, .kpi-card, .callout {{
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }}
-}}
-"""
-
-
-def _brand_svg() -> str:
-    return (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34" '
-        'aria-hidden="true">'
-        '<rect width="34" height="34" rx="8" fill="#2259CE"/>'
-        '<rect x="7" y="16" width="4.5" height="10" rx="1.5" fill="#FFFFFF"/>'
-        '<rect x="14.75" y="8" width="4.5" height="18" rx="1.5" fill="#FFFFFF"/>'
-        '<rect x="22.5" y="12" width="4.5" height="14" rx="1.5" fill="#7AF2DE"/>'
-        '</svg>'
-    )
-
-
-def generate_html_report(
-    analysis: AnalysisResult,
-    *,
-    recommendations: RecommendationResult | None = None,
-    recommendations_status: str | None = None,
-    config: HtmlReportConfig | None = None,
-    created_at: str | None = None,
-) -> HtmlReportArtifact:
-    """Build a self-contained, static, script-free HTML report from canonical snapshots."""
-    validate_export_inputs(analysis, recommendations)
-    if config is None:
-        config = HtmlReportConfig()
-    elif not isinstance(config, HtmlReportConfig) or replace(config).fingerprint != config.fingerprint:
-        raise InputError("Review HTML report settings before generating.")
-
-    if recommendations_status is None:
-        rec_status = "available" if recommendations is not None else "not_generated"
-    elif recommendations_status in ("not_generated", "available", "stale"):
-        if recommendations_status == "available" and recommendations is None:
-            raise InputError("Generate recommendations before marking report recommendations available.")
-        if recommendations_status != "available" and recommendations is not None:
-            raise InputError("Recommendation snapshot state does not match report inclusion status.")
-        rec_status = recommendations_status
-    else:
-        raise InputError("Invalid recommendation status for HTML report.")
-
-    data = analysis.dataset
-    m: QualityMetrics = analysis.metrics
-    cov = m.coverage
-    timestamp = created_at or datetime.now().astimezone().isoformat(timespec="seconds")
-
-    rec_version = recommendations.version if recommendations is not None else None
-    rec_fp = recommendations.config.fingerprint if recommendations is not None else None
-    identity_payload = (
-        REPORTING_VERSION,
-        analysis.engine_version,
-        analysis.dataset_fingerprint,
-        analysis.config_fingerprint,
-        rec_version,
-        rec_fp,
-        rec_status,
-        config.fingerprint,
-    )
-    report_identity = sha256(json.dumps(identity_payload).encode("utf-8")).hexdigest()
-
-    summary_mode = config.detail_level == ReportDetailLevel.SUMMARY
-    issue_limit = 0 if summary_mode else config.max_issues
-    row_limit = 0 if summary_mode else config.max_rows
-    rec_limit = 0 if summary_mode else config.max_recommendations
-
-    total_issues = m.total_issues
-    total_rows = m.total_rows
-    total_recs = recommendations.summary.total if recommendations is not None else 0
-
-    included_issues_list = []
-    if issue_limit > 0 and total_issues > 0:
-        for issue in analysis.issues():
-            included_issues_list.append(issue)
-            if len(included_issues_list) >= issue_limit:
-                break
-    included_issues = len(included_issues_list)
-
-    included_rows_list = list(analysis.rows[:row_limit]) if row_limit > 0 else []
-    included_rows = len(included_rows_list)
-
-    included_recs_list = (
-        list(recommendations.notes[:rec_limit])
-        if recommendations is not None and rec_limit > 0
-        else []
-    )
-    included_recs = len(included_recs_list)
-
-    # 11.1 Report Identification
+def _header(parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig,
+            timestamp: str, report_identity: str, rec_version: str | None) -> None:
+    data, m = analysis.dataset, analysis.metrics
     rec_version_label = rec_version if rec_version is not None else "N/A (not generated)"
-    delimiter_label = {",": "Comma (,)", ";": "Semicolon (;)", "\t": "Tab (\\t)"}.get(
-        data.delimiter, data.delimiter
-    )
-    decimal_label = analysis.config.columns[0].options.decimal
-
-    parts = _Output()
     parts.extend([
         "<!DOCTYPE html>",
         '<html lang="en">',
@@ -936,7 +520,7 @@ def generate_html_report(
         'content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">',
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
         f"<title>SDQC Scientific Data Quality Report — {_esc(data.source.name)}</title>",
-        f"<style>{_report_css()}</style>",
+        f"<style>{report_css()}</style>",
         "</head>",
         "<body>",
         '<div class="report-shell">',
@@ -946,7 +530,7 @@ def generate_html_report(
         "</div>",
         '<header class="report-header">',
         '<div class="brand-row">',
-        f'<div class="brand-mark">{_brand_svg()}'
+        f'<div class="brand-mark">{brand_svg()}'
         '<div><div class="brand-text">SDQC · Scientific Data Quality Checker</div>'
         "<h1>Scientific Data Quality Report</h1></div></div>"
         f'<span class="badge badge-format">Application M6 ({_esc(REPORTING_VERSION)})</span>',
@@ -974,7 +558,14 @@ def generate_html_report(
         "</header>",
     ])
 
-    # 11.2 Dataset and Analysis Configuration
+
+def _settings(parts: _Output, analysis: AnalysisResult, included_rows: int) -> None:
+    data, m = analysis.dataset, analysis.metrics
+    total_rows = m.total_rows
+    delimiter_label = {",": "Comma (,)", ";": "Semicolon (;)", "\t": "Tab (\\t)"}.get(
+        data.delimiter, data.delimiter
+    )
+    decimal_label = analysis.config.columns[0].options.decimal
     profile_map = {p.name: p for p in analysis.profiles}
     defaults = next((c.options for c in analysis.config.columns if c.options.column is None), None)
     marker_text = "All columns use overrides"
@@ -1051,7 +642,7 @@ def generate_html_report(
         )
     parts.append("</tbody></table></div></section>")
 
-    if not summary_mode and included_rows:
+    if included_rows:
         preview = data.preview()[:included_rows]
         parts.append(
             '<section class="section"><h2>Original record preview</h2>'
@@ -1068,7 +659,10 @@ def generate_html_report(
             parts.append("</tr>")
         parts.append("</tbody></table></div></section>")
 
-    # 11.3 Scientific Quality Summary
+
+def _quality_summary(parts: _Output, analysis: AnalysisResult) -> None:
+    m = analysis.metrics
+    cov = m.coverage
     cov_pct = _fmt_pct(cov.evaluated, cov.finite)
     parts.append('<section class="section"><h2>Scientific Quality Summary</h2>')
     parts.append(
@@ -1127,7 +721,9 @@ def generate_html_report(
         )
     parts.append("</tbody></table></div></section>")
 
-    # 11.4 Statistical Analysis & 11.5 Scientific Criteria
+
+def _statistics_and_criteria(parts: _Output, analysis: AnalysisResult) -> None:
+    m = analysis.metrics
     parts.append('<section class="section"><h2>Statistical Analysis</h2>')
     if not m.measurements:
         parts.append(
@@ -1209,7 +805,9 @@ def generate_html_report(
         parts.append("</tbody></table></div>")
     parts.append("</section>")
 
-    # 11.8 Scientific Visualizations
+
+def _charts(parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig) -> None:
+    data, m = analysis.dataset, analysis.metrics
     parts.append('<section class="section"><h2>Scientific Visualizations</h2>')
     if not config.include_charts:
         parts.append("<p>Visualizations were omitted per the selected report configuration.</p>")
@@ -1287,13 +885,16 @@ def generate_html_report(
                     )
     parts.append("</section>")
 
-    # 11.6 Detailed Quality Issues
+
+def _issues(parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig,
+            included_issues: int) -> None:
+    total_issues = analysis.metrics.total_issues
     parts.append('<section class="section"><h2>Detailed Quality Issues</h2>')
     if total_issues == 0:
         parts.append("<p>No quality issues were detected under the applied rules.</p>")
     else:
         omitted_issues = total_issues - included_issues
-        if summary_mode:
+        if config.detail_level == ReportDetailLevel.SUMMARY:
             parts.append(
                 f'<div class="callout">Summary report mode: showing 0 of {total_issues:,} detected issues '
                 f"({omitted_issues:,} omitted). Select Detailed HTML report to inspect individual issues.</div>"
@@ -1303,7 +904,7 @@ def generate_html_report(
                 f"Showing all {total_issues:,} detected issues in canonical record and column order."
                 if omitted_issues == 0
                 else f"Showing {included_issues:,} of {total_issues:,} detected issues "
-                     f"({omitted_issues:,} omitted due to report detail limit of {issue_limit:,})."
+                     f"({omitted_issues:,} omitted due to report detail limit of {config.max_issues:,})."
             )
             parts.append(f'<div class="callout">{_esc(disclosure)}</div>')
             parts.append(
@@ -1312,7 +913,7 @@ def generate_html_report(
                 "<th>Issue category</th><th>Applied rule</th><th>Reason</th><th>Bounds</th>"
                 "</tr></thead><tbody>"
             )
-            for issue in included_issues_list:
+            for issue in islice(analysis.issues(), included_issues):
                 parts.append(
                     f"<tr><td class='num'>{issue.row_number:,}</td>"
                     f"<td>{_esc(issue.column)}</td>"
@@ -1325,10 +926,13 @@ def generate_html_report(
             parts.append("</tbody></table></div>")
     parts.append("</section>")
 
-    # 11.7 Row Classification
+
+def _classifications(parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig,
+                     included_rows: int) -> None:
+    total_rows = analysis.metrics.total_rows
     parts.append('<section class="section"><h2>Row Classification</h2>')
     omitted_rows = total_rows - included_rows
-    if summary_mode:
+    if config.detail_level == ReportDetailLevel.SUMMARY:
         parts.append(
             f'<div class="callout">Summary report mode: {total_rows:,} total records classified '
             f"(0 row-level entries included; {omitted_rows:,} omitted). "
@@ -1339,7 +943,7 @@ def generate_html_report(
             f"Showing all {total_rows:,} logical records with complete primary status and issue reasons."
             if omitted_rows == 0
             else f"Showing {included_rows:,} of {total_rows:,} logical records "
-                 f"({omitted_rows:,} omitted due to report detail limit of {row_limit:,}). "
+                 f"({omitted_rows:,} omitted due to report detail limit of {config.max_rows:,}). "
                  "Use the annotated CSV export for all records."
         )
         parts.append(f'<div class="callout">{_esc(row_disclosure)}</div>')
@@ -1348,7 +952,7 @@ def generate_html_report(
             "<th class='num'>Record</th><th>Primary status</th><th class='num'>Issue count</th>"
             "<th>All associated reasons</th></tr></thead><tbody>"
         )
-        for row in included_rows_list:
+        for row in analysis.rows[:included_rows]:
             reasons_cell = (
                 "No issues detected"
                 if not row.issues
@@ -1363,7 +967,9 @@ def generate_html_report(
         parts.append("</tbody></table></div>")
     parts.append("</section>")
 
-    # 11.9 Independent Correction Recommendations
+
+def _recommendations(parts: _Output, recommendations: RecommendationResult | None,
+                     rec_status: str, config: HtmlReportConfig, included_recs: int) -> None:
     parts.append('<section class="section"><h2>Independent Correction Recommendations</h2>')
     parts.append(
         '<div class="callout callout-rec">'
@@ -1385,6 +991,8 @@ def generate_html_report(
         )
     else:
         assert recommendations is not None
+        decimal_label = recommendations.analysis.config.columns[0].options.decimal
+        total_recs = recommendations.summary.total
         rec_cfg = recommendations.config
         rec_sum = recommendations.summary
         cols_label = ", ".join(rec_cfg.columns) if rec_cfg.columns else "None (estimation disabled)"
@@ -1424,7 +1032,7 @@ def generate_html_report(
             )
         else:
             omitted_recs = total_recs - included_recs
-            if summary_mode:
+            if config.detail_level == ReportDetailLevel.SUMMARY:
                 parts.append(
                     f'<div class="callout">Summary report mode: 0 of {total_recs:,} recommendation entries '
                     f"shown ({omitted_recs:,} omitted). Select Detailed HTML report to view individual notes.</div>"
@@ -1434,7 +1042,7 @@ def generate_html_report(
                     f"Showing all {total_recs:,} recommendation notes."
                     if omitted_recs == 0
                     else f"Showing {included_recs:,} of {total_recs:,} recommendation notes "
-                         f"({omitted_recs:,} omitted due to report detail limit of {rec_limit:,})."
+                         f"({omitted_recs:,} omitted due to report detail limit of {config.max_recommendations:,})."
                 )
                 parts.append(f'<div class="callout">{_esc(rec_disc)}</div>')
                 parts.append(
@@ -1445,7 +1053,7 @@ def generate_html_report(
                     "<th>Scientific limitations</th><th>Abstention reason</th>"
                     "</tr></thead><tbody>"
                 )
-                for note in included_recs_list:
+                for note in recommendations.notes[:included_recs]:
                     issue_cat = note.issue_type.value if note.issue_type is not None else "Formatting note"
                     suggested = _rec_suggestion(note, decimal_label)
                     rationale_ev = f"{note.rationale} Evidence: {_rec_evidence(note)}"
@@ -1465,7 +1073,8 @@ def generate_html_report(
                 parts.append("</tbody></table></div>")
     parts.append("</section>")
 
-    # 11.10 Scientific Integrity and Limitations
+
+def _limitations(parts: _Output, analysis: AnalysisResult) -> None:
     parts.append('<section class="section"><h2>Scientific Integrity and Limitations</h2>')
     parts.append('<ul class="clean-list">')
     standard_notices = (
@@ -1484,6 +1093,73 @@ def generate_html_report(
         parts.append(f"<li>{_esc(lim)}</li>")
     parts.append("</ul></section>")
 
+
+def generate_html_report(
+    analysis: AnalysisResult,
+    *,
+    recommendations: RecommendationResult | None = None,
+    recommendations_status: str | None = None,
+    config: HtmlReportConfig | None = None,
+    created_at: str | None = None,
+) -> HtmlReportArtifact:
+    """Build a self-contained, static, script-free HTML report from canonical snapshots."""
+    validate_export_inputs(analysis, recommendations)
+    if config is None:
+        config = HtmlReportConfig()
+    elif not isinstance(config, HtmlReportConfig) or replace(config).fingerprint != config.fingerprint:
+        raise InputError("Review HTML report settings before generating.")
+
+    if recommendations_status is None:
+        rec_status = "available" if recommendations is not None else "not_generated"
+    elif recommendations_status in ("not_generated", "available", "stale"):
+        if recommendations_status == "available" and recommendations is None:
+            raise InputError("Generate recommendations before marking report recommendations available.")
+        if recommendations_status != "available" and recommendations is not None:
+            raise InputError("Recommendation snapshot state does not match report inclusion status.")
+        rec_status = recommendations_status
+    else:
+        raise InputError("Invalid recommendation status for HTML report.")
+
+    data = analysis.dataset
+    m = analysis.metrics
+    timestamp = created_at or datetime.now().astimezone().isoformat(timespec="seconds")
+
+    rec_version = recommendations.version if recommendations is not None else None
+    rec_fp = recommendations.config.fingerprint if recommendations is not None else None
+    identity_payload = (
+        REPORTING_VERSION,
+        analysis.engine_version,
+        analysis.dataset_fingerprint,
+        analysis.config_fingerprint,
+        rec_version,
+        rec_fp,
+        rec_status,
+        config.fingerprint,
+    )
+    report_identity = sha256(json.dumps(identity_payload).encode("utf-8")).hexdigest()
+
+    summary_mode = config.detail_level == ReportDetailLevel.SUMMARY
+    issue_limit = 0 if summary_mode else config.max_issues
+    row_limit = 0 if summary_mode else config.max_rows
+    rec_limit = 0 if summary_mode else config.max_recommendations
+
+    total_issues = m.total_issues
+    total_rows = m.total_rows
+    total_recs = recommendations.summary.total if recommendations is not None else 0
+
+    included_issues = min(total_issues, issue_limit)
+    included_rows = min(total_rows, row_limit)
+    included_recs = min(total_recs, rec_limit)
+    parts = _Output()
+    _header(parts, analysis, config, timestamp, report_identity, rec_version)
+    _settings(parts, analysis, included_rows)
+    _quality_summary(parts, analysis)
+    _statistics_and_criteria(parts, analysis)
+    _charts(parts, analysis, config)
+    _issues(parts, analysis, config, included_issues)
+    _classifications(parts, analysis, config, included_rows)
+    _recommendations(parts, recommendations, rec_status, config, included_recs)
+    _limitations(parts, analysis)
     parts.append("</div></body></html>")
     content = parts.content()
     digest = sha256(f"{report_identity}:".encode("utf-8"))
