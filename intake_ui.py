@@ -72,7 +72,8 @@ def select_source(state: Session) -> bool:
         state.replace(filename, raw)
     st.caption(filename)
     with st.expander("Original sample and field guide"):
-        st.info("Result exports are not available yet. Download these synthetic examples only.")
+        if not state.analysis_available:
+            st.info("Analysis downloads are not available yet. Run Analysis, then open Reports & Export.")
         st.code(source, language="text", line_numbers=False)
         st.download_button(
             "Download sample CSV", raw, file_name=filename, mime="text/csv", type="primary"

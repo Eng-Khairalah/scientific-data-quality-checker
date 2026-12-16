@@ -180,3 +180,15 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+.st-key-export_csv, .st-key-export_html {
+    background: light-dark(#fff, #111c2e);
+    border-top: 3px solid #0e9384;
+    padding: 1.1rem;
+    min-width: 0;
+}
+.st-key-export_html {border-top-color: #3876d4;}
+.st-key-export_csv h3, .st-key-export_html h3 {padding-top: 0;}
+@media (max-width: 640px) {
+    .st-key-export_csv, .st-key-export_html {padding: .75rem;}
+}

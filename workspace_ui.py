@@ -41,7 +41,7 @@ def navigation():
     with st.sidebar:
         st.html("""
             <div class="sdqc-brand">
-              <span aria-hidden="true"><i></i><i></i><i></i></span>SDQC <small>M5.1</small>
+              <span aria-hidden="true"><i></i><i></i><i></i></span>SDQC <small>M6</small>
             </div>
         """)
         st.html('<div class="sdqc-group">Data</div>')
@@ -70,6 +70,7 @@ def show_state(state: Session) -> None:
                 "3. Run analysis to review the results.\n"
                 "4. Generate separate recommendations if needed."
             )
+            st.markdown("5. Prepare files in **Reports & Export** and download them locally.")
             st.markdown("Use the main menu to switch between System, Light and Dark.")
 
 

@@ -149,7 +149,8 @@ def _controls(state: Session) -> None:
         columns = tuple(st.multiselect("Estimate only these measurements", measurements,
                                        key=key + "columns"))
         if not columns:
-            state.discard_recommendations()
+            if state.recommendation_config is not None:
+                state.discard_recommendations()
             st.warning("Choose at least one measurement or return to Disabled.")
             return
     elif not measurements:

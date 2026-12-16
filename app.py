@@ -4,6 +4,7 @@ import streamlit as st
 from starlette.formparsers import MultiPartParser
 
 from analysis_ui import analysis_panel, overview, statistics_panel
+from export_ui import export_panel
 from issues_ui import issues_panel
 from chart_ui import measurement_panel
 from intake_ui import parse_source, select_source
@@ -71,8 +72,8 @@ def workspace(state: Session) -> None:
             recommendation_panel(state)
     with reports:
         st.header("Reports & Export")
-        st.markdown("Annotated CSV and standalone HTML reports are scheduled for M6. "
-                    "The original synthetic files are available in Upload & Preview.")
+        if reports.open:
+            export_panel(state)
     show_state(state)
 
 
