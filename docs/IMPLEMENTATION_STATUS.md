@@ -1,5 +1,14 @@
 # SDQC implementation status
 
+## Current handoff · 17 December 2026 · M6 COMPLETE
+
+M5.1 was approved. **Reports & Export** now prepares independently downloadable annotated CSV and standalone printable HTML from the current local session. The [M6 verification report](M6_VERIFICATION_REPORT.md) contains affected files, exact commands, browser checks, publication evidence, limitations and screenshots. See [D27–D29](DECISIONS.md) and [current coverage](TRACEABILITY.md). Earlier entries below are historical.
+
+- Recovered 390 passing baseline tests in 49.96 s and three already published M6 commits. Continued the unfinished report and tests. Final implementation passed 444 tests in 22.95 s, with no failures or skips. All 40 installed versions matched the Windows lock.
+- T12 and T16 passed on synthetic files. T13 includes invalidation at download time. Actual browser CSV downloads matched source fields and reference outputs. Five offline HTML downloads matched regenerated canonical reports after excluding the two timestamps. Engine versions remain 0.3.1 and 0.4.0. Reporting is 0.6.0.
+- The owner authorized publishing the final M6 documentation to the public main branch on 17 December. This exception applies to these five documents only.
+- Stop at M6 for review. No M7 work is authorized. After authorization, verify the checkout, destination, visibility and publication scope, run the full suite and complete the separate release QA, security, performance, accessibility and user acceptance checks. Keep the [continuous publication policy](../AGENTS.md).
+
 ## Current handoff · 16 December 2026 · M5.1 COMPLETE
 
 The interface refinement is complete. See the [UI refinement report](UI_REFINEMENT_REPORT.md), [decisions](DECISIONS.md) and [traceability](TRACEABILITY.md). The earlier M5 handoff below is historical. Grouped navigation, responsive metric cards, safe source labels, source and elapsed time, descriptive plots, read-only grids and recommendation details use the existing scientific architecture.

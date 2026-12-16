@@ -1,5 +1,18 @@
 # SDQC requirements and verification matrix
 
+## Current coverage · M6 · 16 December 2026
+
+The [M6 report](M6_VERIFICATION_REPORT.md) and [D27–D29](DECISIONS.md) supersede earlier pending-export entries. Historical tables below retain the original 39 requirement and 16 scenario identifiers. M5.1 and prior scientific checks remain part of the 444 passing tests.
+
+| Scope | Implementation and checks | M6 outcome |
+|---|---|---|
+| FR-19, BR-01, FR-18, NFR-01, T12 | `sdqc/reporting.py`, `tests/test_reporting_contracts.py`, `tests/test_reporting_csv.py`, actual browser download comparisons | Passed. All original fields, exactly two disclosed collision-safe additions and all canonical reasons. No suggestions in CSV |
+| FR-20, FR-08–17, BR-02–07, NFR-02, NFR-11, T04–12, T14 | `sdqc/models.py`, `sdqc/reporting.py`, `sdqc/report_charts.py`, `sdqc/report_style.py`, `tests/test_reporting_html.py`, `tests/test_report_charts.py`, reference fixtures | Passed for covered reports. Distinct analysis and report timestamps, criterion availability, both statistical groups, labeled windows, independent notes and explicit omissions |
+| FR-07, FR-21, NFR-05–06, T13 | `sdqc/session.py`, `tests/test_export_session.py`, `tests/test_export_ui.py`, two independent session objects and browser invalidation | Passed. Replacement, reanalysis, changed rules, interrupted preparation and cross-session rejection. Only HTML depends on recommendations |
+| FR-01–07, FR-12–21, NFR-07–09, T01–03, T16 | `app.py`, `export_ui.py`, `intake_ui.py`, `recommendation_ui.py`, `workspace_ui.py`, `workspace.css`, AppTest and Chrome on Windows | Passed through actual uploads and both downloads for clean and mixed data. Six viewport widths and light/dark checks |
+| NFR-10, T12, T16 | Original formula-like strings, Excel warning, inert markup, HTML parser checks, offline opening and browser print | Passed for M6 synthetic cases. Broad security and accessibility assessment remains open |
+| NFR-03–04, T15 | Existing input-limit regressions and new output-budget failure tests | Input limits retained. Formal performance check remains M7 |
+
 ## Current coverage · M5.1 · 16 December 2026
 
 [UI refinement evidence](UI_REFINEMENT_REPORT.md) supplements M5 without changing scientific definitions, resource limits or export scope.

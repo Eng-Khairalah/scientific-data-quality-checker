@@ -1,6 +1,6 @@
 # Scientific Data Quality Checker
 
-**M5.1 · Scientific review workspace.** Review a local CSV, approve the scientific rules, inspect the resulting observations and review suggestions separately. See the [interface guide and verification](docs/UI_REFINEMENT_REPORT.md) for comparisons, browser evidence and limitations. **Reports & Export** describes the pending M6 downloads.
+**M6 · Reporting & Export.** Review a local CSV, approve the scientific rules, inspect the resulting observations and review suggestions separately. See the [interface guide and verification](docs/UI_REFINEMENT_REPORT.md) for comparisons, browser evidence and limitations. Download a complete annotated CSV and a printable HTML report in **Reports & Export**. See [M6 verification](docs/M6_VERIFICATION_REPORT.md).
 
 ## Windows setup
 
@@ -72,6 +72,16 @@ For a quick walkthrough choose **Environmental observations**, select only `AirT
 
 For controlled numeric and time examples use **Upload CSV** with the [M4 synthetic fixture](data/samples/recommendation_examples.csv) and follow the [expected results](data/samples/M4_FIXTURES.md).
 
+## Export the current analysis
+
+After **Run Analysis**, open **Reports & Export**. Each file is prepared on demand in the current local session. Preparing a file does not save a copy to disk. Click the matching download button to save it. Downloads may contain sensitive observations. Review their contents before sharing.
+
+- **Prepare CSV** includes every original field in order, then `quality_status` and `quality_reasons`. The interface discloses the actual names if a case-insensitive collision requires a suffix such as `_2`. Each logical record retains all its issue reasons. Estimates and formatting alternatives stay out. The default output uses the source delimiter, UTF-8 without a BOM, double quotes when needed and CRLF record endings. CSV options allow a comma, semicolon or tab and an optional UTF-8 BOM. Quoting and the serialized file hash can change while the original logical values remain identical.
+- **Excel safety.** Spreadsheets may execute formula-like text even when quoted. SDQC warns about common triggers and leaves the cells untouched. Avoid opening untrusted CSV files directly. Use a text import wizard and set every column to Text. Keep this precaution even when the detector reports zero triggers.
+- **Prepare HTML report** includes analysis and generation times, identities, settings, applied rules, results, limitations and a separate recommendation section. Generate recommendations first if desired. Detailed mode includes an original preview of up to ten records by eight columns and the first 500 entries in each detail table by default. Choose up to 5,000 per table. Summary omits individual entries and the preview. Both modes can include charts and identifying information. Neither mode anonymizes the data.
+- **Report options** configure static charts independently of the on-screen views. Trends and optional distributions share a consecutive window of up to 500 records. Choose one approved measurement or the first six. Chart captions indicate coverage. Report statistics cover all records. Open the downloaded HTML offline and use the browser's **Print → Save as PDF** for a PDF copy.
+- Changing file or scientific settings retires both downloads. A recommendation change retires HTML only. Changing an export option retires its corresponding file. Prepare again after changes. No partial file is offered if the 128 MiB per-output memory guard is reached. Try a smaller report or a smaller input. Keep the original CSV as the source of record.
+
 ## Synthetic samples
 
 Expand **Original sample and field guide** to see the original CSV and download the file or its Markdown guide.
@@ -99,4 +109,4 @@ With the application running, use another terminal in the same folder for the tw
 .\.venv\Scripts\python.exe scripts/check_local.py
 ```
 
-The M5.1 suite extends M5 with navigation, labels, distributions, table presentation and recommendation detail checks. See [M5 verification](docs/M5_VERIFICATION_REPORT.md), [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.
+The M6 suite adds output integrity, standalone charts, session expiry and export interaction checks. See [M6 verification](docs/M6_VERIFICATION_REPORT.md) and [M5.1 verification](docs/UI_REFINEMENT_REPORT.md). See [M5 verification](docs/M5_VERIFICATION_REPORT.md), [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.

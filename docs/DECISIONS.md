@@ -1,5 +1,27 @@
 # SDQC technical decisions
 
+## M6 reporting and export · 16 December 2026
+
+### D27 · Annotated CSV
+
+The resumed M6 contracts and collision tests already use `quality_status` and `quality_reasons`. Keep these public names for compatibility. This updates only D08's proposed spellings `SDQC_Status` and `SDQC_Reasons`. FR-19 leaves the spelling open. Compare case-folded names including already allocated ones and use the first free suffix from `_2`. Disclose names and collisions in the UI. Each reason retains the column, category and canonical explanation. The status is the original primary classification. No recommendation object participates in CSV generation.
+
+Use the input delimiter unless explicitly changed. Write CRLF, UTF-8 with an optional BOM, doubled quotes and minimal quoting. Fully quote the header row when the first logical name begins with U+FEFF. A signature-aware decoder must not consume a literal header character. Preserve embedded CR, LF, tabs, whitespace, zero padding and formulas. Warn unconditionally before download and show heuristic trigger counts for headers, original cells and annotations. Negative numeric literals are exempt from the prefix heuristic. This check is advisory and has no scientific effect.
+
+### D28 · Reproducible standalone document
+
+The frozen result captures timezone-aware completion metadata excluded from equality. Record report creation separately. The report identity combines the engine versions, source and settings fingerprints, recommendation availability and configuration, and report settings. The artifact ID also covers actual bytes. A new run can have identical scientific outputs and distinct timestamps. The document uses static HTML, embedded CSS, inline SVG, escaped text and a restrictive content security policy. Browser printing provides the PDF route.
+
+Detailed reports show a raw preview of up to ten records and eight columns, then bounded issue, classification and recommendation tables. Default 500 entries per table, configurable to 5,000. Summary shows counts and omits the original preview and individual findings. Each table discloses coverage or absence. Summary is not a privacy filter. Recommendations can be absent, expired, generated with zero notes, or available with notes. The report never generates recommendations.
+
+Row status covers all records. Issue bars show up to 12 columns in original order with an accompanying complete table. Static trends use the D26 coordinates, shape encodings, criteria and real gaps. The default UI includes up to six approved measurements or a single named one. Trends and distributions share a separate window of up to 500 records. Static histograms use Sturges bins to bound memory even for extreme spreads. The descriptive box uses linear quartiles and min–max whiskers. The interactive plot's whisker convention may differ. Neither changes engine classifications. All finite observations in that measurement window, including flags and unevaluated readings, are eligible. D26 display thresholds still apply.
+
+### D29 · Local lifecycle and resource handling
+
+Keep separate immutable settings and in-memory preparations per session. Check the exact accepted analysis, matching identities and current recommendation revision where applicable. Revalidate the exact artifact on the native deferred download callback. Retire both on file, parsing, analysis changes or reanalysis. Retire only HTML on recommendation changes. Each output option change or failed preparation retires the corresponding prior artifact. View filters have no effect. Already saved copies remain under user control.
+
+Repeated headers in reasons and escaped markup can expand beyond the size of an input. Incrementally enforce a 128 MiB generated-byte budget per artifact. Decline an oversized preparation with a recovery message and no partial download. This is an engineering safeguard, independent of the SRS input limits and the later M7 benchmark. It does not cap total process memory.
+
 ## M5.1 presentation refinements · 16 December 2026
 
 D21–D24 remain in force with the display changes below. See the [UI refinement report](UI_REFINEMENT_REPORT.md).
