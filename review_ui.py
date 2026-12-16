@@ -44,6 +44,19 @@ def _interpretation(state: Session, data: Dataset, key: str):
         raise
 
 
+def _conversion(finite: int, present: int) -> str:
+    if not present:
+        return "N/A"
+    label = f"{finite / present:.2%}"
+    if label == "80.00%" and 5 * finite != 4 * present:
+        return "<80.00%" if 5 * finite < 4 * present else ">80.00%"
+    if label == "100.00%" and finite < present:
+        return ">99.99%"
+    if label == "0.00%" and finite:
+        return "<0.01%"
+    return label
+
+
 def _show_profiles(profiles: tuple[ColumnProfile, ...], approved: dict[str, ColumnType]) -> None:
     st.caption(
         "Suggestions use all records. Numeric conversion is the finite share of "
@@ -56,7 +69,7 @@ def _show_profiles(profiles: tuple[ColumnProfile, ...], approved: dict[str, Colu
                 "Suggested type": p.suggested.value,
                 "Approved type": approved[p.name].value,
                 "Review": "Check" if p.review else "—",
-                "Conversion": "N/A" if p.ratio is None else f"{p.ratio:.2%}",
+                "Conversion": _conversion(p.finite, p.present),
                 "Finite": p.finite,
                 "Present": p.present,
                 "Missing": p.missing,
@@ -72,7 +85,7 @@ def _show_profiles(profiles: tuple[ColumnProfile, ...], approved: dict[str, Colu
 
 
 def _rules(data: Dataset, measurements: list[str], decimal: str, key: str):
-    rules = {}
+    drafts = {}
     for name in measurements:
         i = data.headers.index(name)
         prefix = f"{key}rule-{i}"
@@ -87,10 +100,12 @@ def _rules(data: Dataset, measurements: list[str], decimal: str, key: str):
                 low = a.text_input("Lower bound", key=prefix + "-low")
                 high = b.text_input("Upper bound", key=prefix + "-high")
                 note = st.text_input("Source or note (optional)", key=prefix + "-note")
-                rules[name] = Rule.manual(low, high, decimal, note)
+                drafts[name] = (mode, (low, high, decimal, note))
             else:
-                rules[name] = Rule(mode)
-    return rules
+                drafts[name] = (mode, ())
+    # Render every widget before a validation error can end the Streamlit run.
+    return {name: Rule.manual(*args) if mode == Mode.MANUAL else Rule(mode)
+            for name, (mode, args) in drafts.items()}
 
 
 def review_settings(state: Session, data: Dataset) -> None:
