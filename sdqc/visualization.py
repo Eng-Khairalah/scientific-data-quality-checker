@@ -219,3 +219,37 @@ def column_issues(result: AnalysisResult, start: int = 0) -> go.Figure:
                    dtick=1 if max(c.missing + c.invalid + c.suspicious for c in columns) < 6 else None),
     )
     return chart
+
+
+def distribution_plot(result: AnalysisResult, name: str, kind: str, first: int, last: int):
+    """Descriptive view of one bounded sample, independent of screening and estimates."""
+    if name not in result.metrics.measurements or kind not in ("Histogram", "Box plot"):
+        raise InputError("Choose an approved measurement and distribution.")
+    if not 1 <= first <= last <= len(result.rows) or last - first >= WINDOW:
+        raise InputError(f"Choose up to {WINDOW} consecutive records.")
+    series = result.columns[result.dataset.headers.index(name)].series
+    values = [v for v in series.values[first - 1:last] if v is not None]
+    if len(values) < 4 or len(set(values)) < 2:
+        raise InputError("Choose at least four finite readings with two distinct values.")
+    if not _safe_scale(values):
+        raise InputError("Scale unsuitable for a distribution. Inspect the raw values instead.")
+    fig = go.Figure()
+    if kind == "Histogram":
+        fig.add_histogram(
+            x=values, histfunc="count", marker_color="#327BCC",
+            hovertemplate="Interval %{x}<br>Readings %{y}<extra></extra>",
+        )
+        fig.update_yaxes(title="Reading count", rangemode="tozero", minallowed=0,
+                         dtick=1 if len(values) < 10 else None)
+    else:
+        fig.add_box(
+            x=values, orientation="h", quartilemethod="linear", boxpoints="all",
+            pointpos=-1.4, jitter=0, name="Observed", marker_color="#327BCC",
+        )
+        fig.update_yaxes(showticklabels=False)
+    fig.update_xaxes(title="Observed value", nticks=5, automargin=True)
+    fig.update_layout(
+        showlegend=False, height=300, bargap=.08, font_size=14,
+        margin=dict(l=10, r=18, t=15, b=12), dragmode="zoom",
+    )
+    return fig

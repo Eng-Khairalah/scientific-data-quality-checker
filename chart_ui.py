@@ -2,9 +2,9 @@
 
 import streamlit as st
 
-from sdqc.models import AnalysisResult, OutlierCriterionResult
+from sdqc.models import AnalysisResult, InputError, OutlierCriterionResult
 from sdqc.profiler import ColumnType
-from sdqc.visualization import WINDOW, measurement_plot
+from sdqc.visualization import WINDOW, distribution_plot, measurement_plot
 
 
 def criterion_range(criterion: OutlierCriterionResult) -> str:
@@ -109,3 +109,33 @@ def measurement_panel(result: AnalysisResult, revision: int) -> None:
                          "Approved position": source[axis_index] if axis_index is not None else "N/A",
                          "Raw reading": source[column], "Evaluation": status})
         st.dataframe(data, hide_index=True, width="stretch")
+    _distribution(result, name, first, last, key)
+
+
+def _distribution(result, name, first, last, key):
+    st.subheader("Measurement distribution")
+    kind = st.segmented_control(
+        "Show distribution", ["Off", "Histogram", "Box plot"], required=True,
+        default="Off", key=key + "distribution",
+    )
+    if kind == "Off":
+        return
+    series = result.columns[result.dataset.headers.index(name)].series
+    n = sum(v is not None for v in series.values[first - 1:last])
+    st.text(f"{name} · Records {first:,}–{last:,} · {n} finite readings")
+    st.caption("Includes flagged and unevaluated observations. Excludes missing and invalid "
+               "cells and all estimates. This distribution describes the selected window only.")
+    try:
+        chart = distribution_plot(result, name, kind, first, last)
+    except InputError as exc:
+        st.info(str(exc))
+        return
+    except Exception:
+        st.error("Distribution unavailable. Review the original chart data or change the range.")
+        return
+    if kind == "Box plot":
+        st.caption("The box spans the linear quartiles. Whiskers and points are descriptive. "
+                   "Only the approved criterion determines a flag.")
+    else:
+        st.caption("Bar heights count readings in automatically sized intervals.")
+    display_figure(lambda: chart, f"{kind} of {n} finite readings in the selected range.")
