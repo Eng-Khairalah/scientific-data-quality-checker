@@ -148,7 +148,23 @@
 @media (max-width: 640px) {
     .st-key-product h1 {font-size: .95rem;}
     .st-key-product .stMarkdown {display: none;}
-    .st-key-workspace [role="tab"] {min-height: 2.6rem;}
+    /* Keep all eight native targets visible after the desktop rail collapses. */
+    .st-key-workspace [role="tablist"] {
+        flex-wrap: wrap;
+        gap: .22rem;
+        height: auto;
+        padding-bottom: .25rem;
+    }
+    .st-key-workspace [role="tab"] {
+        min-height: 2.55rem;
+        flex: 1 0 auto;
+        justify-content: center;
+        padding: 0 .25rem;
+        border-radius: .35rem;
+    }
+    .st-key-workspace [role="tab"][aria-selected="true"] {
+        background: light-dark(#dce9ff, #193967);
+    }
 }
 
 .st-key-note_detail {background: light-dark(#fff, #111c2e);}
