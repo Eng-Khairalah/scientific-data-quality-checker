@@ -1,6 +1,7 @@
 """Lifecycle for a single session. Never share an instance between users."""
 
 from dataclasses import dataclass, field
+from secrets import token_hex
 from typing import Mapping
 
 from .analyzer import analyze
@@ -37,6 +38,8 @@ class Session:
     csv_config: CsvExportConfig = field(default_factory=CsvExportConfig)
     html_config: HtmlReportConfig = field(default_factory=HtmlReportConfig)
     report: HtmlReportArtifact | None = field(default=None, init=False)
+    _csv_token: str = field(default="", init=False)
+    _html_token: str = field(default="", init=False)
     _csv: AnnotatedCsvArtifact | None = field(default=None, init=False)
     _html: tuple[int, RecommendationResult | None, HtmlReportArtifact] | None = field(
         default=None, init=False,
@@ -130,6 +133,7 @@ class Session:
         if (current is not self.current_analysis or artifact.config is not self.csv_config
                 or artifact.config is not config or not self._matches_export(artifact)):
             raise InputError("File or export settings changed. Prepare the CSV again.")
+        self._csv_token = token_hex(12)
         self._csv = artifact
         return artifact
 
@@ -146,12 +150,20 @@ class Session:
         if (current is not self.current_analysis or config is not self.html_config
                 or revision != self.recommendation_revision or notes is not self.current_recommendations):
             raise InputError("Results or report settings changed. Prepare the report again.")
+        self._html_token = token_hex(12)
         self._html = (revision, notes, artifact)
         self.report = artifact
         if self.current_report is None:
             self._html = self.report = None
             raise InputError("Report no longer matches the analysis. Prepare the report again.")
         return artifact
+
+    def delivery_name(self, artifact: AnnotatedCsvArtifact | HtmlReportArtifact) -> str:
+        """Isolate native downloads even if same-size files have identical sampled bytes."""
+        self.download(artifact)
+        token = self._csv_token if artifact is self._csv else self._html_token
+        stem, extension = artifact.filename.rsplit(".", 1)
+        return f"{stem}_{token}.{extension}"
 
     def download(self, artifact: AnnotatedCsvArtifact | HtmlReportArtifact) -> bytes:
         """Check the exact session-local preparation again when a download is requested."""

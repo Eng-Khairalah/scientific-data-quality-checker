@@ -18,12 +18,13 @@ SEPARATORS = {"Source delimiter": None, "Comma": ",", "Semicolon": ";", "Tab": "
 
 def _deliver(state: Session, item, label: str, mime: str) -> None:
     # Streamlit invokes the callable on request. Do not read st.session_state on that thread.
+    filename = state.delivery_name(item)
     st.download_button(
-        label, data=lambda: state.download(item), file_name=item.filename,
+        label, data=lambda: state.download(item), file_name=filename,
         mime=mime, on_click="ignore", icon=":material/download:",
         type="primary", width="stretch",
     )
-    st.text(f"{item.filename} · {item.size_bytes:,} bytes")
+    st.text(f"{filename} · {item.size_bytes:,} bytes")
 
 
 def _csv_panel(state: Session, key: str) -> None:
