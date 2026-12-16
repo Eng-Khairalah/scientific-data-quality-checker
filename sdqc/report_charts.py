@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from fractions import Fraction
 from html import escape
-from math import cos, pi, sin
+from math import ceil, cos, log2, pi, sin
 import numpy as np
 
-from .models import AnalysisResult, Evaluation, InputError
+from .models import AnalysisResult, InputError
 from .visualization import (
     INVALID, MISSING, REVIEW, VALID, WINDOW,
     MeasurementPlot, _axis_name, distribution_plot, measurement_plot,
@@ -35,6 +35,15 @@ def _fmt_tick(value: float) -> str:
     if abs_v >= 1e6 or abs_v < 1e-4:
         return f"{value:.3e}"
     return f"{value:.6g}"
+
+
+def _ticks(low: float, high: float):
+    """Avoid identical display labels for distinct values on narrow scales."""
+    values = [low + i * (high - low) / 4 for i in range(5)]
+    labels = [_fmt_tick(v) for v in values]
+    if len(set(labels)) != len(labels):
+        labels = [str(v) for v in values]
+    return list(zip(values, labels))
 
 
 def render_row_status_svg(result: AnalysisResult) -> str:
@@ -89,13 +98,12 @@ def render_row_status_svg(result: AnalysisResult) -> str:
     lx, ly = 186, 36
     for idx, (label, count, color) in enumerate(entries):
         y = ly + idx * 32
-        pct = f"{(count / total):.1%}" if total else "N/A"
         parts.append(
             f'<rect x="{lx}" y="{y - 10}" width="12" height="12" rx="3" fill="{color}"/>'
             f'<text x="{lx + 20}" y="{y}" font-size="12" font-weight="600" fill="{_TEXT}">'
             f'{_esc(label)}</text>'
             f'<text x="{lx + 158}" y="{y}" text-anchor="end" font-size="12" fill="{_MUTED}">'
-            f'{count:,} ({pct})</text>'
+            f'{count:,}</text>'
         )
     parts.append("</svg>")
     return "".join(parts)
@@ -182,9 +190,9 @@ def render_column_issues_svg(result: AnalysisResult, *, max_columns: int = 12) -
         ):
             if count <= 0:
                 continue
-            w = max(2.0, (count / scale_max) * plot_w)
+            w = (count / scale_max) * plot_w
             parts.append(
-                f'<rect x="{cur_x:.1f}" y="{y}" width="{w:.1f}" height="{bar_h}" '
+                f'<rect x="{cur_x:.1f}" y="{y}" width="{w:.5f}" height="{bar_h}" '
                 f'fill="{fill_p}" stroke="{stroke_c}" stroke-width="1">'
                 f'<title>{_esc(col.name)} · {cat}: {count:,}</title></rect>'
             )
@@ -239,8 +247,8 @@ def render_measurement_trend_svg(
         x_min -= pad_x
         x_max += pad_x
 
-    width, height = 760, 290
-    left, right, top, bottom = 74, 24, 30, 54
+    width, height = 800, 320
+    left, right, top, bottom = 155, 24, 30, 74
     pw = width - left - right
     ph = height - top - bottom
 
@@ -256,46 +264,38 @@ def render_measurement_trend_svg(
         'style="max-width:100%;height:auto;display:block;">'
     ]
     # Grid and Y ticks
-    for step in range(5):
-        frac = step / 4.0
-        yv = y_min + frac * (y_max - y_min)
+    for yv, label in _ticks(y_min, y_max):
         yp = sy(yv)
         parts.append(
             f'<line x1="{left}" y1="{yp:.1f}" x2="{width - right}" y2="{yp:.1f}" '
             f'stroke="{_GRID}" stroke-width="1"/>'
             f'<text x="{left - 8}" y="{yp + 4:.1f}" text-anchor="end" font-size="10.5" fill="{_MUTED}">'
-            f'{_esc(_fmt_tick(yv))}</text>'
+            f'{_esc(label)}</text>'
         )
-    # X ticks from figure layout if supplied, else 5 spaced ticks
+    # Use actual positions for source timestamps and logical record numbers.
     xaxis = fig.layout.xaxis
-    if xaxis.tickmode == "array" and xaxis.tickvals is not None and xaxis.ticktext is not None:
-        for xv, xt in zip(xaxis.tickvals, xaxis.ticktext):
-            xp = sx(xv)
-            label = str(xt).replace("<br>", " ")
-            parts.append(
-                f'<line x1="{xp:.1f}" y1="{top}" x2="{xp:.1f}" y2="{top + ph}" '
-                f'stroke="{_GRID}" stroke-width="1"/>'
-                f'<text x="{xp:.1f}" y="{top + ph + 16}" text-anchor="middle" font-size="10" fill="{_MUTED}">'
-                f'{_esc(label)}</text>'
-            )
+    if xaxis.tickmode == "array" and xaxis.ticktext is not None:
+        ticks = list(zip(xaxis.tickvals, xaxis.ticktext))
+    elif plot.axis == "Logical record":
+        indices = sorted({round(i * (len(x_vals) - 1) / 4) for i in range(5)})
+        ticks = [(x_vals[i], str(x_vals[i])) for i in indices]
+    elif len(x_vals) == 1:
+        ticks = [(x_vals[0], str(x_vals[0]))]
     else:
-        span_x = [float(v) for v in x_vals]
-        t_min, t_max = min(span_x), max(span_x)
-        if t_min == t_max:
-            tick_xs = [t_min]
-        elif len(x_vals) <= 5 and plot.axis == "Logical record":
-            tick_xs = span_x
-        else:
-            tick_xs = [t_min + i * (t_max - t_min) / 4.0 for i in range(5)]
-        for xv in tick_xs:
-            xp = sx(xv)
-            lbl = str(int(round(xv))) if plot.axis == "Logical record" else _fmt_tick(xv)
-            parts.append(
-                f'<line x1="{xp:.1f}" y1="{top}" x2="{xp:.1f}" y2="{top + ph}" '
-                f'stroke="{_GRID}" stroke-width="1"/>'
-                f'<text x="{xp:.1f}" y="{top + ph + 16}" text-anchor="middle" font-size="10.5" fill="{_MUTED}">'
-                f'{_esc(lbl)}</text>'
-            )
+        ticks = _ticks(min(x_vals), max(x_vals))
+    for xv, label in ticks:
+        xp = sx(xv)
+        anchor = "end" if xp > width - 85 else "middle"
+        lines = "".join(
+            f'<tspan x="{xp:.1f}" dy="{12 if i else 0}">{_esc(line)}</tspan>'
+            for i, line in enumerate(label.split("<br>"))
+        )
+        parts.append(
+            f'<line x1="{xp:.1f}" y1="{top}" x2="{xp:.1f}" y2="{top + ph}" '
+            f'stroke="{_GRID}" stroke-width="1"/>'
+            f'<text x="{xp:.1f}" y="{top + ph + 16}" text-anchor="{anchor}" '
+            f'font-size="10.5" fill="{_MUTED}">{lines}</text>'
+        )
     # Axes frame & titles
     parts.append(
         f'<rect x="{left}" y="{top}" width="{pw}" height="{ph}" fill="none" stroke="{_AXIS}" stroke-width="1"/>'
@@ -417,14 +417,14 @@ def render_distribution_svg(
     ]
 
     if kind == "Histogram":
-        counts, edges = np.histogram(values, bins="auto")
+        # Bound the number of bins even with a narrow IQR and one extreme value.
+        counts, edges = np.histogram(values, bins=1 + ceil(log2(len(values))))
         max_count = max(int(c) for c in counts) if len(counts) else 1
         x_min, x_max = float(edges[0]), float(edges[-1])
         if x_min == x_max:
             x_min -= 0.5
             x_max += 0.5
-        for step in range(4):
-            yv = max_count * step / 3.0
+        for yv in sorted({round(max_count * i / 3) for i in range(4)}):
             yp = top + ph - (yv / max_count) * ph
             parts.append(
                 f'<line x1="{left}" y1="{yp:.1f}" x2="{width - right}" y2="{yp:.1f}" stroke="{_GRID}"/>'
@@ -434,20 +434,14 @@ def render_distribution_svg(
         for i, c in enumerate(counts):
             x0 = left + ((float(edges[i]) - x_min) / (x_max - x_min)) * pw
             x1 = left + ((float(edges[i + 1]) - x_min) / (x_max - x_min)) * pw
-            bw = max(2.0, x1 - x0 - 2.0)
+            bw = x1 - x0 - 2.0
+            end = "]" if i == len(counts) - 1 else ")"
             bh = (int(c) / max_count) * ph
             yp = top + ph - bh
             parts.append(
                 f'<rect x="{x0 + 1:.1f}" y="{yp:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
                 f'fill="{_BLUE}" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="0.8">'
-                f'<title>[{_esc(_fmt_tick(float(edges[i])))}, {_esc(_fmt_tick(float(edges[i + 1])))}]: {int(c)}</title></rect>'
-            )
-        for step in range(5):
-            xv = x_min + step * (x_max - x_min) / 4.0
-            xp = left + (step / 4.0) * pw
-            parts.append(
-                f'<text x="{xp:.1f}" y="{top + ph + 16}" text-anchor="middle" font-size="10.5" fill="{_MUTED}">'
-                f'{_esc(_fmt_tick(xv))}</text>'
+                f'<title>[{float(edges[i])}, {float(edges[i + 1])}{end}: {int(c)}</title></rect>'
             )
         parts.append(
             f'<rect x="{left}" y="{top}" width="{pw}" height="{ph}" fill="none" stroke="{_AXIS}"/>'
@@ -474,23 +468,16 @@ def render_distribution_svg(
             f'<line x1="{x_q3:.1f}" y1="{cy:.1f}" x2="{x_hi:.1f}" y2="{cy:.1f}" stroke="{_AXIS}" stroke-width="2"/>'
             f'<line x1="{x_lo:.1f}" y1="{cy - 12:.1f}" x2="{x_lo:.1f}" y2="{cy + 12:.1f}" stroke="{_AXIS}" stroke-width="2"/>'
             f'<line x1="{x_hi:.1f}" y1="{cy - 12:.1f}" x2="{x_hi:.1f}" y2="{cy + 12:.1f}" stroke="{_AXIS}" stroke-width="2"/>'
-            f'<rect x="{x_q1:.1f}" y="{cy - box_h / 2:.1f}" width="{max(2.0, x_q3 - x_q1):.1f}" height="{box_h}" '
+            f'<rect x="{x_q1:.1f}" y="{cy - box_h / 2:.1f}" width="{x_q3 - x_q1:.5f}" height="{box_h}" '
             f'fill="{_TEAL}" fill-opacity="0.22" stroke="{_TEAL}" stroke-width="2">'
-            f'<title>Q1={_esc(_fmt_tick(q1))}, Median={_esc(_fmt_tick(med))}, Q3={_esc(_fmt_tick(q3))}</title></rect>'
+            f'<title>Q1={q1}, Median={med}, Q3={q3}</title></rect>'
             f'<line x1="{x_med:.1f}" y1="{cy - box_h / 2:.1f}" x2="{x_med:.1f}" y2="{cy + box_h / 2:.1f}" '
             f'stroke="{_BLUE}" stroke-width="2.5"/>'
         )
         for v in ordered:
             parts.append(
                 f'<circle cx="{sx(v):.1f}" cy="{cy + box_h / 2 + 16:.1f}" r="3.2" '
-                f'fill="{_BLUE}" fill-opacity="0.75"><title>{_esc(_fmt_tick(v))}</title></circle>'
-            )
-        for step in range(5):
-            xv = x_min + step * (x_max - x_min) / 4.0
-            xp = left + (step / 4.0) * pw
-            parts.append(
-                f'<text x="{xp:.1f}" y="{top + ph + 16}" text-anchor="middle" font-size="10.5" fill="{_MUTED}">'
-                f'{_esc(_fmt_tick(xv))}</text>'
+                f'fill="{_BLUE}" fill-opacity="0.75"><title>{v}</title></circle>'
             )
         parts.append(
             f'<rect x="{left}" y="{top}" width="{pw}" height="{ph}" fill="none" stroke="{_AXIS}"/>'
@@ -498,5 +485,14 @@ def render_distribution_svg(
             f'Observed value (window records {first:,}–{last:,})</text>'
         )
 
+    for i, (value, label) in enumerate(_ticks(x_min, x_max)):
+        xp = left + i * pw / 4
+        anchor = "start" if i == 0 else "end" if i == 4 else "middle"
+        if len(label) > 11 and i in (1, 3):
+            continue
+        parts.append(
+            f'<text x="{xp:.1f}" y="{top + ph + 16}" text-anchor="{anchor}" '
+            f'font-size="10.5" fill="{_MUTED}">{_esc(label)}</text>'
+        )
     parts.append("</svg>")
     return "".join(parts)

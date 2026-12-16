@@ -1237,14 +1237,14 @@ def generate_html_report(
                     hist_svg = render_distribution_svg(analysis, meas_name, "Histogram", plot.first, plot.last)
                     parts.append(
                         f'<div class="chart-card"><div class="chart-title">Histogram (selected window) · {_esc(meas_name)}</div>'
-                        f'<div class="chart-meta">Automatic count bins. Describes records {plot.first:,}–{plot.last:,} of {m.total_rows:,} total. All {window_finite:,} finite readings, including flagged and unevaluated values. Gaps and estimates excluded.</div>'
+                        f'<div class="chart-meta">Sturges count bins. Describes records {plot.first:,}–{plot.last:,} of {m.total_rows:,} total. All {window_finite:,} finite readings, including flagged and unevaluated values. Gaps and estimates excluded.</div>'
                         f"{hist_svg}</div>"
                     )
                 if config.include_boxplot:
                     box_svg = render_distribution_svg(analysis, meas_name, "Box plot", plot.first, plot.last)
                     parts.append(
                         f'<div class="chart-card"><div class="chart-title">Box plot (selected window) · {_esc(meas_name)}</div>'
-                        f'<div class="chart-meta">Descriptive quartiles with minimum and maximum whiskers for records {plot.first:,}–{plot.last:,} of {m.total_rows:,} total. All {window_finite:,} finite readings, including flagged and unevaluated values. Gaps and estimates excluded.</div>'
+                        f'<div class="chart-meta">Descriptive quartiles with minimum and maximum whiskers (independent of scientific flags) for records {plot.first:,}–{plot.last:,} of {m.total_rows:,} total. All {window_finite:,} finite readings, including flagged and unevaluated values. Gaps and estimates excluded.</div>'
                         f"{box_svg}</div>"
                     )
     parts.append("</section>")

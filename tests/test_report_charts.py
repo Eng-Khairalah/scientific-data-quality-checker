@@ -58,3 +58,23 @@ def test_svg_charts_preserve_gaps_bounds_flags_and_escape_labels(observed):
     xss = observed("<script>alert(1)</script>;y\n1;2\n3;")
     xss_bars, _, _ = render_column_issues_svg(xss)
     assert "<script>" not in xss_bars and "&lt;script&gt;" in xss_bars
+
+def test_record_ticks_and_precise_timestamp_lines(observed):
+    from xml.etree import ElementTree
+
+    a = observed("x;y\n" + "\n".join(f"{i};{i}" for i in range(1, 11)))
+    svg, _ = render_measurement_trend_svg(a, "y")
+    ticks = ElementTree.fromstring(svg).findall(".//{*}tspan")
+    assert [t.text for t in ticks] == ["1", "3", "5", "8", "10"]
+    times = observed("t;y\n2026-01-01T13:25:05.000001+03:00;1\n"
+                     "2026-01-01T13:25:05.000002+03:00;2", axis="t")
+    svg, _ = render_measurement_trend_svg(times, "y", approved_axis=True)
+    assert ">+03:00</tspan>" in svg and ">.000002</tspan>" in svg
+
+
+def test_histogram_has_bounded_bins_and_unambiguous_edges(observed):
+    data = observed("x;y\n" + "\n".join(f"{i};{i}" for i in range(9)) + "\n9;1e20")
+    histogram = render_distribution_svg(data, "y", "Histogram", 1, 10)
+    assert histogram.count("<title>[") == 5
+    assert histogram.count("): ") == 4 and histogram.count("]: ") == 1
+    assert "): 9</title>" in histogram and "]: 1</title>" in histogram
