@@ -1,21 +1,20 @@
-# Start here — SDQC
+# Start here · Scientific Data Quality Checker
 
-This package contains the English SRS and the engineering instructions for Codex and Antigravity. It is a requirements and agent-instruction starter, not an implemented application. M0–M8 have not yet been executed.
+SDQC is a local, read-only CSV review application for Windows. Use synthetic data on your first run. Keep research data and reports on a trusted computer.
 
-## Files
+## Review a dataset
 
-- `docs/SRS.md`: authoritative requirements, translated from the Arabic SRS v1.0.
-- `docs/MASTER_PROMPT.md`: full implementation brief and milestone gates.
-- `AGENTS.md`: persistent repository instructions for coding agents. Explicitly ask any agent that does not automatically load this file to read it.
+1. Extract the complete source ZIP. If it came with a separate examples folder, open `environment.html` there for a preview of a finished report. The app runs from the source folder containing `app.py` and `.streamlit`.
+2. Follow the [Windows quick start](README.md#windows-quick-start) to create the Python 3.11 environment, install the locked dependencies and launch the app. Open the loopback address printed in the terminal.
+3. In **Upload & Preview**, choose **Synthetic samples → Environmental observations**. In **Column Profile & Settings**, select only `AirTemp_C` under **Measurement columns** and `ObservedAt` under **Axis (optional)**. Keep **Automatic IQR** and select **Run Analysis**.
+4. Check **Overview** for seven valid and three affected records. In **Quality Issues**, inspect the blank, the text entry and the high reading. [Compare the means and limits](README.md#environmental-observations).
+5. Use **Correction Recommendations** for optional review notes and estimates. Use **Reports & Export** to prepare and then download a CSV copy and an offline HTML report. The original fields remain intact. Import CSV columns as text to avoid spreadsheet formula execution. Even a summary report may identify the dataset.
 
-## First run
+Save the files you need before ending the session. Press **Ctrl+C** in the server terminal to stop your instance. For new data, review column roles and criteria again. A statistical flag alone cannot establish that a measurement is wrong.
 
-Extract this package into an empty project folder (or copy these documents into your existing repository after reviewing conflicts). Open that folder in one coding agent, then send:
+## Maintain the application
 
-> Read AGENTS.md, docs/SRS.md, and docs/MASTER_PROMPT.md completely. Follow the master prompt and execute M0 only. Inspect the workspace, create the decisions, traceability, and implementation status documents, then provide the actual M0 handoff in Arabic. Do not start M1 or implement the application yet.
-
-## Continuing
-
-After reviewing M0, instruct the agent to execute M1 only. Repeat for M2–M8 after reviewing each preceding gate. To switch agents, close the previous editing session and ask the new agent to inspect the current code, Git diff, decisions, status, and traceability before continuing the requested milestone.
-
-No packages, application modules, remote repository, or test results are included in this starter. The coding agent creates them during the appropriate milestones.
+- Read [AGENTS.md](AGENTS.md), the [requirements](docs/SRS.md), [engineering brief](docs/MASTER_PROMPT.md) and [latest handoff](docs/IMPLEMENTATION_STATUS.md) before editing. The dated milestone reports record the evidence available at each stage.
+- Follow the [architecture](README.md#architecture) from original bytes to the canonical result. Preserve [scientific decisions](docs/DECISIONS.md), original logical fields and the separation of suggestions from annotations.
+- Run the [tests and health checks](README.md#verify-the-application). Use [traceability](docs/TRACEABILITY.md) to find scenario coverage. Review the [test report](docs/TEST_REPORT.md) and [benchmark](docs/M7_BENCHMARK.md) before comparing results.
+- Keep uploads, reports, local diagnostics, virtual environments and credentials outside commits. Confirm the scope of any new work and publication with the owner.
