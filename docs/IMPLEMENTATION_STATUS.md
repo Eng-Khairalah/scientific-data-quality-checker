@@ -1,5 +1,16 @@
 # SDQC implementation status
 
+## Current handoff · 17 December 2026 · M7 PARTIAL
+
+M6 was approved. All M7 implementation and verification work on the fresh application passed. **The original process on port 8501 still failed synthetic cross-session download isolation.** That process predates the fix. It had an established connection and was left intact to preserve session work pending authorization to end the session. Use the verified local process on 8502 for review. Save any work before replacing the old process. Verify actual delivery on 8501 before closing the gate. Do not proceed to M8.
+
+- The [test report](TEST_REPORT.md) contains the deployment finding, reproduction commands, 16 scenario results, independent references, browser and privacy evidence, six resolved code defects and remaining limitations. [Traceability](TRACEABILITY.md) records all 39 requirements. [D30–D33](DECISIONS.md) document the decisions.
+- Baseline 444 tests in 68.64 s. Final 491 in 45.15 s, zero failed or skipped. Original tests, SRS hash, all 40 dependency pins and scientific versions preserved. No new application dependency. Six [synthetic screenshots](screenshots/m7/Light-Overview-1440.png) are linked in the report.
+- The [benchmark](M7_BENCHMARK.md) initially missed five seconds. After optimization every reference repetition passed in both the full matrix and the additional comparison. Fingerprints and verified scientific outputs matched. Formal certification and outside user acceptance are not implied.
+- The owner authorized public incremental publication of verified M7 changes to the existing main branch only. Earlier visibility and milestone instructions below are historical for this handoff. Implementation and test commits through `82745a1`, then report `a349a20`, were individually pushed and compared with the live branch. The final documentation SHA is in the owner handoff.
+
+## Previous handoffs
+
 ## Current handoff · 17 December 2026 · M6 COMPLETE
 
 M5.1 was approved. **Reports & Export** now prepares independently downloadable annotated CSV and standalone printable HTML from the current local session. The [M6 verification report](M6_VERIFICATION_REPORT.md) contains affected files, exact commands, browser checks, publication evidence, limitations and screenshots. See [D27–D29](DECISIONS.md) and [current coverage](TRACEABILITY.md). Earlier entries below are historical.

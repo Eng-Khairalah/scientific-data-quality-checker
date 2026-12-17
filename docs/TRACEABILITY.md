@@ -1,5 +1,71 @@
 # SDQC requirements and verification matrix
 
+## M7 release evidence · 17 December 2026
+
+This dated matrix supersedes earlier planned and pending statuses below. The original tables remain for the SRS wording, cross-links and historical scope. Results refer to a **fresh process running the M7 code**. The existing 8501 process failed isolation (FR-07, NFR-06, T13). Its deployment check is open. Do not use that process for sensitive data. See the [test report](TEST_REPORT.md) for commands, browser evidence, defects, deployment caveats and the [benchmark appendix](M7_BENCHMARK.md) for all measurements.
+
+Domain modules resolve to `sdqc/<module>.py`, UI modules to root-level Python files, `config.toml` under `.streamlit`, and `benchmark` under `scripts`. Each test stem resolves to `tests/test_<stem>.py`. Chrome observations use `scripts/release_browser.cjs` with `scripts/check_downloads.py`. Pass applies to the documented scope. The UAT runs are engineering checks. External user approval is separate.
+
+| SRS ID | Implementation | Pytest stems | Result and evidence | Scope or limitation |
+|---|---|---|---|---|
+| **FR-01** | `models`, `loader`, `intake_ui` | `models`, `loader`, `intake_ui`, `release_limits` | Pass · Chrome upload and rejection | One local CSV, byte cap applies |
+| **FR-02** | `loader`, `intake_ui` | `loader`, `intake_ui` | Pass · Malformed upload rejected | UTF-8 with optional BOM, three dialects |
+| **FR-03** | `models`, `intake_ui` | `preview_pages`, `loader`, `reporting_csv` | Pass · Raw E04 and Error preview, file hashes | Preview in groups of ten |
+| **FR-04** | `profiler`, `review_ui` | `profiler`, `numeric_consistency`, `release_settings` | Pass · Inferred time, identifier and numeric roles | Suggestions require review |
+| **FR-05** | `config`, `review_ui` | `config`, `settings_ui`, `analysis_config`, `release_uat` | Pass · Physics and environmental selection | Required names must be declared |
+| **FR-06** | `config`, `outliers`, `review_ui` | `analysis_config`, `release_settings`, `sentinels` | Pass · Rule change in Chrome, draft error in AppTest | Researcher supplies physical bounds |
+| **FR-07** | `session`, `export_ui` | `session`, `delivery`, `export_session`, `release_lifecycle` | Pass · Overlapping equal-size Chrome downloads | Restart old processes. Trusted local browser |
+| **FR-08** | `validator`, `analyzer` | `cells`, `sentinels`, `release_oracles` | Pass · E04 empty, zero retained in physics | Column-specific markers are exact |
+| **FR-09** | `validator`, `analyzer` | `validator`, `numeric_consistency`, `release_oracles` | Pass · E06 text invalid, habitat retained | Approved measurements only |
+| **FR-10** | `outliers`, `analyzer` | `outliers`, `release_oracles` | Pass · E10 above 20.5 retained | Suspicion requires review |
+| **FR-11** | `analyzer`, `models` | `analyzer`, `release_oracles` | Pass · Flux row four invalid with two reasons | Priority describes one primary status |
+| **FR-12** | `statistics`, `analysis_ui` | `statistics`, `scientific_fixtures`, `release_oracles` | Pass · Environmental A 15.375 and B 13 | Empty or unrepresentable results disclosed |
+| **FR-13** | `analyzer`, `analysis_ui` | `overview`, `analyzer` | Pass · Seven valid, three affected, three issues | Counts depend on selected rules |
+| **FR-14** | `issues_ui`, `table_ui` | `issue_review` | Pass · Missing filter gives 1 of 3, full reason | Filters apply to their respective lists |
+| **FR-15** | `visualization`, `chart_ui` | `visualization`, `distributions`, `time_labels`, `report_charts` | Pass · Two gaps, both distributions, approved time axis | Consecutive chart windows |
+| **FR-16** | `recommendations`, `recommendation_ui` | `recommendations`, `recommendation_detail` | Pass · Three independent notes | Evidence can be insufficient |
+| **FR-17** | `recommendations`, `axis` | `formatting`, `median`, `interpolation` | Pass · Median 13 twice, no flag replacement | No extrapolation |
+| **FR-18** | `recommendation_ui`, `reporting` | `recommendation_ui`, `note_review`, `reporting_csv` | Pass · Separate median view and two CSV additions only | Manual review only |
+| **FR-19** | `reporting`, `export_ui` | `reporting_csv`, `reporting_contracts`, `release_limits` | Pass · All CSV fields and reasons independently compared | Formula warnings, 128 MiB budget |
+| **FR-20** | `reporting`, `report_charts`, `export_ui` | `reporting_html`, `report_charts`, `filename_privacy` | Pass · Offline reports, coverage and print | Detail caps disclosed. Browser PDF |
+| **FR-21** | `app`, `loader`, `export_ui` | `intake_ui`, `export_ui`, `release_lifecycle` | Pass · Bad quotes, safe recovery text | Tested failure paths |
+| **BR-01** | `models`, `analyzer`, `reporting` | `reporting_csv`, `release_oracles`, `release_limits` | Pass · SHA-256 and every CSV row checked | Logical equivalence permits new quoting |
+| **BR-02** | `profiler`, `review_ui` | `profiler`, `release_settings`, `decimal_equivalence` | Pass · 79,999 / 100,000 boundary | 80% suggests a role only |
+| **BR-03** | `validator`, `profiler` | `sentinels`, `cells`, `decimal_equivalence` | Pass · Decimal-comma Flux case | File and column choices matter |
+| **BR-04** | `outliers` | `outliers`, `release_oracles` | Pass · Independent linear quantiles, E10 | At least eight finite readings and positive IQR |
+| **BR-05** | `config`, `outliers`, `review_ui` | `analysis_config`, `outliers`, `release_settings` | Pass · Inclusive Flux range and rejected drafts | No inferred scientific ranges |
+| **BR-06** | `recommendations`, `axis` | `median`, `interpolation`, `recommendation_fixtures` | Pass · Two median estimates and Flux abstention | Eligibility and approved axis required |
+| **BR-07** | `models`, `analyzer`, `reporting` | `release_oracles`, `decimal_equivalence`, `benchmark` | Pass · Input and combined digests match | Times and delivery names vary |
+| **NFR-01** | `models`, `reporting` | `loader`, `reporting_csv`, `release_limits` | Pass · All 27 downloaded records compared | Logical fields, not byte-identical re-encoding |
+| **NFR-02** | `statistics`, `outliers`, `recommendations` | `scientific_fixtures`, `release_oracles`, `recommendation_fixtures` | Pass · Independent numerical references | 1e-9 relative or absolute where appropriate |
+| **NFR-03** | `benchmark`, `validator`, `profiler` | `benchmark`, `decimal_equivalence` | Pass · M7 benchmark series B and repeat | Shared desktop. Initial A missed |
+| **NFR-04** | `models`, `loader`, `reporting` | `loader`, `release_limits` | Pass · All four caps exercised | Independent limits, no latency guarantee |
+| **NFR-05** | `app`, `session`, `reporting` | `intake_ui`, `release_lifecycle`, `release_limits` | Pass · Controlled malformed input and interrupted generation | Finite synthetic corpus |
+| **NFR-06** | `config.toml`, `app`, `session`, `export_ui` | `foundation`, `delivery`, `release_lifecycle` | Pass · Loopback traffic, independent clients and log check | Trusted OS and browser, keep generated links private |
+| **NFR-07** | `workspace_ui`, `workspace.css`, `chart_ui` | `themes`, `shell_ui`, `issue_review` | Pass · Keyboard, six widths, both themes and axe | Canvas grids require internal scrolling |
+| **NFR-08** | `sdqc`, `app`, `scripts` | `foundation`, `analyzer`, `release_oracles` | Pass · UI-free benchmark, direct domain tests | Maintainability also needs human review |
+| **NFR-09** | `README`, `requirements.txt` | `foundation` | Pass · Installed Windows venv, Chrome launch | Other OS and clean-machine rehearsal unverified |
+| **NFR-10** | `models`, `reporting`, `intake_ui` | `filename_privacy`, `reporting_html`, `reporting_csv` | Pass · Inert markup, warned formula triggers, no paths | Advisory snapshot only |
+| **NFR-11** | `models`, `reporting`, `recommendations` | `benchmark`, `release_oracles`, `release_limits` | Pass · Repeated results and actual report criteria | Volatile timestamps and delivery suffixes |
+| **T01** | `loader`, `intake_ui` | `intake_ui`, `preview_pages` | Pass · Preview and metadata agree | Ten records per page |
+| **T02** | `loader`, `intake_ui` | `loader`, `intake_ui` | Pass · Malformed input rejected, header-only distinguished | Supported encodings only |
+| **T03** | `profiler`, `review_ui`, `config` | `profiler`, `settings_ui`, `release_oracles`, `release_uat` | Pass · Two disciplines and unfamiliar Flux override | Agent scenarios |
+| **T04** | `validator` | `cells`, `sentinels`, `numeric_consistency` | Pass · Blank, zero, Inf and bad text distinct | Measurement selection matters |
+| **T05** | `outliers` | `outliers`, `release_oracles` | Pass · Linear bounds agree, small or flat samples abstain | Review flags only |
+| **T06** | `config`, `review_ui`, `outliers` | `analysis_config`, `release_settings`, `outliers` | Pass · Inclusive bounds, invalid draft rejected | Researcher supplied bounds |
+| **T07** | `analyzer`, `issues_ui` | `analyzer`, `issue_review`, `release_oracles` | Pass · Five issues, four affected Flux rows | Primary priority separate from reasons |
+| **T08** | `statistics`, `analysis_ui` | `statistics`, `scientific_fixtures` | Pass · Both groups and empty group checked | No artificial zero |
+| **T09** | `visualization`, `chart_ui` | `visualization`, `chart_ui`, `time_labels` | Pass · Two nulls and gap connection disabled | Windowed series |
+| **T10** | `recommendations`, `recommendation_ui` | `formatting`, `recommendations`, `recommendation_ui` | Pass · Independent notes, CSV unchanged | No automatic application |
+| **T11** | `recommendations`, `axis` | `median`, `interpolation`, `release_oracles` | Pass · Insufficient observations and bad axes abstain | No endpoint estimates |
+| **T12** | `reporting`, `export_ui` | `reporting_csv`, `reporting_html`, `report_charts` | Pass · Offline HTML and actual CSV pass | Detailed lists bounded |
+| **T13** | `session`, `export_ui` | `export_session`, `delivery`, `release_lifecycle`, `release_uat` | Pass · Rules, replacement, reruns and failures retire affected files | Cannot revoke saved files |
+| **T14** | `models`, `analyzer`, `reporting` | `release_limits`, `release_oracles`, `benchmark` | Pass · Equal results and digests | Metadata excluded as documented |
+| **T15** | `loader`, `benchmark`, `reporting` | `release_limits`, `loader`, `benchmark` | Pass · Observed target met after optimization | Reference workload only |
+| **T16** | `app`, `export_ui` | `workspace`, `export_ui`, `release_lifecycle`, `release_uat` | Pass · Chrome upload through downloaded bytes and print | Agent testing, owner acceptance pending |
+
+## Earlier milestone records
+
 ## Current coverage · M6 · 16 December 2026
 
 The [M6 report](M6_VERIFICATION_REPORT.md) and [D27–D29](DECISIONS.md) supersede earlier pending-export entries. Historical tables below retain the original 39 requirement and 16 scenario identifiers. M5.1 and prior scientific checks remain part of the 444 passing tests.
