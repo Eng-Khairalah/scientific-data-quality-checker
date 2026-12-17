@@ -1,6 +1,8 @@
 # Synthetic CSV sample guide
 
-All four files are fixed, hand-authored inputs. No random generator or external data is needed. These **expected outcomes** are calculated by hand for future analysis tests. M1 only reads the original fixtures and checks their structure and text. No analysis engine is active.
+Start in **Upload & Preview → Synthetic samples → Choose a dataset**. The four menu choices use fixed, hand-authored CSVs. Expand **Original sample and field guide** to download the CSV or this guide. The relative links below refer to the repository copy in `data/samples/`. All numerical expectations are hand-calculated.
+
+In **Column Profile & Settings**, confirm the types and choose the listed **Measurement columns** and **Axis (optional)**. An approved numeric type alone does not select a measurement. Choose the indicated outlier method and press **Run Analysis**. Compare **Overview**, **Quality Issues** and **Statistical Analysis** with the tables below. For a fifth example use **Upload CSV** with [recommendation_examples.csv](recommendation_examples.csv) and the [recommendation guide](M4_FIXTURES.md).
 
 Use UTF-8, comma delimiters, double-quoted fields, a decimal point and a header. Match configured `NaN`, `NULL` and `—` case-sensitively after trimming. Empty or whitespace-only cells are missing. Keep zero and literal `NA`. Preserve raw text. Estimates are off. Only the listed measurements are approved. The bounds below apply exclusively to these examples.
 
@@ -15,7 +17,7 @@ Statistics below use the order **(count, mean, minimum, maximum)**. The first gr
 
 ## A · SRS reference example
 
-[Specification §7.2](../../docs/SRS.md) supplies the three input columns. Status is derived and therefore absent from the CSV. Approve `Signal` alone with manual inclusive bounds [0, 100]. Use `Time` as a numeric axis and keep `Temperature` as context. No units are assumed.
+[Specification §7.2](../../docs/SRS.md) supplies the three input columns. Status is derived and therefore absent from the CSV. Only 2 of 3 non-missing values are finite. In **Override column types**, choose `Signal` and set its approved type to **Numeric**. Select `Signal` alone as the measurement and set **Manual bounds** to 0 and 100 inclusive. Use `Time` as a numeric axis and keep `Temperature` as context. No units are assumed.
 
 | Logical row | Signal | Expected primary status | Reason |
 |---:|---|---|---|
@@ -26,7 +28,7 @@ Statistics below use the order **(count, mean, minimum, maximum)**. The first gr
 
 Signal gives (2, 222.05, 24.1, 420) from `(24.1 + 420) / 2` and (1, 24.1, 24.1, 24.1) after screening. Rows 2–4 call for source review with no numeric alternatives.
 
-**Separate coverage check for Q4.** Switching to automatic IQR would leave two finite readings unevaluated because eight are required. General statistics would stay the same. The evaluated, unflagged group would have count 0 and N/A summaries. Neither reading could support an estimate.
+**Coverage check.** Switch to **Automatic IQR** and run again. The two finite readings remain unevaluated because eight are required. General statistics stay the same. The evaluated, unflagged group has count 0 and N/A summaries. Neither reading can support an estimate.
 
 ## B · Physics measurements
 
@@ -47,9 +49,11 @@ Treat `ObservationID` as an identifier, `ObservedAt` as a UTC time axis and `Hab
 - Q1 = 11.75 and Q3 = 15.25 give IQR = 3.5 and inclusive limits [6.5, 20.5]. Only row 10 (32) needs review. The other seven rows are VALID.
 - The finite sum is 91 + 32 = 123. Expect (8, 15.375, 10, 32) and (7, 13, 10, 16). A suspicious reading warrants investigation, never automatic replacement.
 
+To compare optional estimates, open **Correction Recommendations**, choose **Median**, select `AirTemp_C` and generate the notes. Rows 4 and 6 have an estimate of 13. With **Linear interpolation** and the approved time axis only row 4 has an estimate (12.5). Neither method replaces 32. The calculations and the annotated CSV always use original observations.
+
 ## D · Data integrity cases
 
-Preserve `SampleID` as a zero-padded identifier, `Group` as a category and `Note` as text. Approve `Offset_mV` (millivolts) with [−2, 3.5] and `Current_mA` (milliamperes) with [1, 5]. Use inclusive manual bounds.
+Keep `SampleID` as a zero-padded identifier, `Group` as a category and `Note` as text. Only 3 of 5 non-missing offsets are finite. Override `Offset_mV` to **Numeric** before selecting both measurements. Use `Offset_mV` (millivolts) with [−2, 3.5] and `Current_mA` (milliamperes) with [1, 5]. Use inclusive manual bounds.
 
 - Rows 1–3 are VALID. Preserve `0001`, literal `NA`, zero, the negative endpoint, the spaces in `" 3.5 "`, a quoted comma, Unicode `Δ` and `°C` and the decoded note `Probe "A"`. Formatting whitespace has no effect on issue counts.
 - Row 4 is INVALID because of `Inf`. Row 5 is INVALID with two issues, `-Inf` and three spaces in the current field. Its quoted note spans two physical lines and belongs to one record.
