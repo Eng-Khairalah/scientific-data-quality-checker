@@ -1,6 +1,37 @@
 # SDQC implementation status
 
-## Current handoff · 17 December 2026 · M7 COMPLETE
+## Current handoff · 17 December 2026 · M8 final delivery
+
+The owner approved M7. The M8 installation and acceptance rehearsal passed on Windows. Start with [the reviewer guide](../START_HERE.md) and [Windows quick start](../README.md#windows-quick-start). The source ZIP is made from the final published commit. Its commit ID, checksum and external location belong in the local delivery manifest and owner handoff. No GitHub Release, version tag, license choice or external deployment is part of this delivery.
+
+### SRS 11.1 delivery checklist
+
+| Required item | Location | Verified result and limit |
+|---|---|---|
+| Working local application | [app.py](../app.py), [Streamlit configuration](../.streamlit/config.toml), [Windows lock](../requirements-win-py311.lock) | Pass. Fresh environment, root and health checks, upload and browser workflows on loopback. Windows 3.11 only in this rehearsal. |
+| Sample with clean and erroneous cases | [Environmental observations](../data/samples/environmental_observations.csv), [field guide](../data/samples/README.md) | Pass. Seven valid and three affected records out of ten. Blank at 4, invalid text at 6 and review flag at 10. All data is synthetic. |
+| Analysis report | [Report generation](../sdqc/reporting.py), [report preview](screenshots/m7/offline.png), local `examples/environment.html` and `examples/physics.html` | Pass. Opened offline, checked source hashes and both statistical groups, generated A4 browser PDFs in memory. A real report may identify its source. |
+| Annotated CSV | [Export controls](../export_ui.py), local `examples/environment.csv` and `examples/physics.csv` | Pass. Independently decoded ordered fields, statuses and all reasons. No estimates in CSV. Use text import for spreadsheets. |
+| Three or more tests | [Scientific fixtures](../tests/test_scientific_fixtures.py), [session lifecycle](../tests/test_release_lifecycle.py), [acceptance workflow](../tests/test_release_uat.py) | Pass. 491 tests in the fresh installation. Browser checks are separate. |
+| English README | [README](../README.md), [Start here](../START_HERE.md) | Pass. Walkthroughs verified in both sample selection and upload modes. Links, case, anchors and images checked. |
+| GitHub repository | [Public main](https://github.com/Eng-Khairalah/scientific-data-quality-checker/tree/main) | Pass. Owner-authorized incremental pushes with live branch comparisons. Examples and source archive are local only. |
+| Varied schemas | [Physics](../data/samples/physics_measurements.csv), [environment](../data/samples/environmental_observations.csv), [manual overrides](../tests/test_release_uat.py) | Pass. Physics gave eight valid records including zero. Independent axes and measurement choices, with overrides for unfamiliar layouts. |
+| Separate recommendations | [Recommendations](../sdqc/recommendations.py), [review panel](../recommendation_ui.py) | Pass. Opt-in environmental median 13 for records 4 and 6. The flag at 10 was retained. No write-back or statistical substitution. |
+
+### M8 verification record
+
+- Started at clean public main `4b90b8f8e2d2a8d25e80eda2e2c0c989d55392b5` (86 commits). The original checkout passed 491 tests in 112.78 s. Analysis 0.3.1, recommendations 0.4.0 and reporting 0.6.0 are unchanged. The SRS and lock still have the [M7 hashes](TEST_REPORT.md#baseline-and-regression).
+- Extracted only Git-tracked files from `2b242d7` outside the checkout with line-ending conversion disabled. This includes the updated downloadable sample guide. Later changes cover only entry-point and delivery documentation. Compare the final ZIP with the tested copy and check the changed documents after extraction. Use `git -c core.autocrlf=false archive --format=zip` with a new output path outside the repository to preserve original blobs on Windows.
+- The Windows launcher listed only 3.9. The README's explicit interpreter fallback created a new isolated environment with 64-bit Python 3.11.17. Before installation the five direct packages were absent. Installed using the pinned requirements and Windows constraints, with cached wheels. All 40 installed versions matched inside the new environment and `pip check` passed. The full suite passed **491 tests in 124.14 s**, zero failures or skips. This was a fresh directory and environment on the same host, without a fresh OS installation or a test of fully offline package availability.
+- Both existing listeners remained intact. A temporary process used the confirmed free port 8503 with the README launch and health commands. The existing [browser checks](../scripts/release_browser.cjs) restrict ports to 8501 and 8502. A QA-only copy in memory asserted port 8503 exclusively and added a guide download comparison. The tracked script was unchanged. The 5,769 downloaded guide bytes matched the file. The temporary server was stopped after testing.
+- Chrome 159.0.8154.59 completed all four browser workflows. Both built-in sample choices were also exercised. The [independent checks](../scripts/check_downloads.py) compared 27 records including an extra synthetic edge case. Environmental limits were 6.5–20.5, with means 15.375 and 13.0. Physics means were 7 and 1.75. Three HTML documents opened offline with no secondary requests. Changed notes retired HTML, changed rules or input and reanalysis retired both downloads. Separate decoding and byte reconstruction matched 8,000 records per simultaneous session. Only logical record 1,235 differed and neither file contained the other session's marker. No off-origin requests or page errors were observed.
+- The 102 layout checks and 35 axe scans found no reported violations. Incomplete automated assessments still need human review. These are engineering scenarios, without external-user acceptance or accessibility certification. The isolated Windows disconnect and private diagnostic paths are documented in [M7 deployment evidence](TEST_REPORT.md#primary-endpoint-verification). No traceback was found in the checked M8 server streams. Keep diagnostic output private.
+- The [M7 benchmark](M7_BENCHMARK.md) remains the source of performance evidence. M8 checked the CLI and did not rerun timing trials. Suite duration measures different work. No new latency guarantee is implied.
+- The final package uses the short commit ID as a filename identifier. `SHA256SUMS.txt` covers the source ZIP and local walkthrough files. Keep the examples beside the ZIP. Git receives the English documentation only. The handoff records the actual archive inspection and final synchronization.
+
+## Historical handoffs
+
+## M7 closure · 17 December 2026 · COMPLETE
 
 The owner authorized replacing the obsolete server and ending its in-memory session. The primary [SDQC application](http://127.0.0.1:8501/) now runs the corrected implementation. Two independent browser runs on 8501 passed D7-01. Strict CSV decoding and independent byte reconstruction confirmed 8,000 correct records per session with no foreign marker. The endpoint passed the upload, review, download, stale-control and offline print checks. All 16 essential scenarios have passed. Stop at M7 pending explicit M8 authorization.
 

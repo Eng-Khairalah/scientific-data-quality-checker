@@ -1,5 +1,15 @@
 # SDQC requirements and verification matrix
 
+## M8 final delivery · 17 December 2026
+
+The [SRS 11.1 checklist](IMPLEMENTATION_STATUS.md#srs-111-delivery-checklist) maps the required files and local outputs. The [M8 verification record](IMPLEMENTATION_STATUS.md#m8-verification-record) adds fresh-install evidence to the 39 requirements and 16 scenarios below. M7 results, including D7-01 and the benchmark, remain dated evidence. M8 made no application, test, scientific or dependency changes.
+
+| Scope | M8 evidence | Remaining limit |
+|---|---|---|
+| NFR-08, NFR-09 | [Windows setup](../README.md#windows-quick-start), [architecture](../README.md#architecture), fresh venv with 40/40 versions, 491 passing tests and browser launch | Python 3.11.17 on Windows. The direct interpreter path was used because the launcher only listed 3.9. |
+| FR-01–07, FR-12–20, BR-01, BR-06, NFR-01, NFR-06, NFR-10, T01, T03, T08–10, T12–14, T16 | [Walkthroughs](../README.md#try-two-scientific-examples), sample guide download, upload and export on port 8503. Independent checks covered field order, criteria, statistics, note separation and isolation. | Synthetic examples only. Protect generated files and live media links. |
+| NFR-03, NFR-04, T15 | [Benchmark command](../README.md#verify-the-application), [measured M7 results](M7_BENCHMARK.md) and M8 rerun of resource tests | No new benchmark or maximum-size time commitment. |
+
 ## M7 release evidence · 17 December 2026
 
 This dated matrix supersedes earlier planned and pending statuses below. The original tables remain for the SRS wording, cross-links and historical scope. The initial D7-01 failure on the pre-fix process was reproduced with synthetic data. After the authorized restart, the primary endpoint at `127.0.0.1:8501` passed the overlapping-session regression and the complete browser workflow. The [primary deployment evidence](TEST_REPORT.md#primary-endpoint-verification) closes the remaining checks for FR-07, NFR-06 and T13. See the [test report](TEST_REPORT.md) for commands, browser evidence, defects, deployment caveats and the [benchmark appendix](M7_BENCHMARK.md) for all measurements.
