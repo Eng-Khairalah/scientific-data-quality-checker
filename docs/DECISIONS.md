@@ -1,5 +1,25 @@
 # SDQC technical decisions
 
+## M7 verification decisions · 17 December 2026
+
+### D30 · Separate the scientific file from its delivery identity
+
+Keep source bytes and all logical cells intact. Treat the filename as untrusted metadata. Strip directory and drive components and replace control and bidirectional override characters. Guard output suffixes and reserved Windows stems. The artifact has a deterministic descriptive name. Each accepted preparation gets a fresh 96-bit random suffix for native browser delivery, stable until that preparation expires. Revalidate object identity before displaying it and again in the deferred callback. Keep this suffix outside scientific identities, report content and CSV data.
+
+The pinned Streamlit memory store can sample large files when deriving media IDs. Two equal-size files sharing a name can collide. This was reproduced with synthetic data on an older running instance and checked with overlapping sessions on the updated server. Restart a previously running server after saving any work. A delivered link remains a sensitive local capability. Session checks cannot revoke an already saved file or enforce authentication on an emitted media URL. Use a trusted single-user desktop.
+
+### D31 · Preserve choices during invalid edits
+
+Render every measurement editor before validating drafts. An invalid earlier field must block analysis without unmounting later widgets. Report conversion percentages near 80% at sufficient precision to avoid implying that a below-threshold column qualified. Keep the exact count comparison and profile evidence.
+
+### D32 · Use the documented performance boundary
+
+Measure the full in-memory path including parser, profile, validated settings, core, statistics and default notes. Each measured reference iteration must meet five seconds. Track export cost, peak process working set and browser observations separately. The [benchmark record](M7_BENCHMARK.md) includes the initial miss, profiling evidence and repeat. Only use the optimized grammar for provably finite ASCII point decimals with bounded length after excluding exact markers. All other inputs retain the full checks. Keep the same numeric conversion, scientific rules and engine versions. Require canonical and export equivalence.
+
+### D33 · Scope of release evidence
+
+Use local synthetic fixtures, separate Chrome contexts, actual downloads, independent expected values, offline printing, keyboard interaction, visual inspection and axe. A scan with no reported violations still has incomplete checks. Owner acceptance, external-user studies and certification remain separate. Keep test tools in ignored locations and application pins unchanged. Public publication is authorized for verified M7 changes only. Never include download identifiers, private datasets, raw logs or generated exports in the repository.
+
 ## M6 reporting and export · 16 December 2026
 
 ### D27 · Annotated CSV

@@ -2,6 +2,8 @@
 
 **M6 · Reporting & Export.** Review a local CSV, approve the scientific rules, inspect the resulting observations and review suggestions separately. See the [interface guide and verification](docs/UI_REFINEMENT_REPORT.md) for comparisons, browser evidence and limitations. Download a complete annotated CSV and a printable HTML report in **Reports & Export**. See [M6 verification](docs/M6_VERIFICATION_REPORT.md).
 
+**Upgrading an existing session** — Save any work you need, stop the old local Streamlit process and start it again from the updated checkout. An older process may still serve the wrong same-named large download across sessions. M7 adds a random suffix to each prepared browser filename to isolate delivery. It does not change scientific data. Keep generated links private and use a trusted local machine.
+
 ## Windows setup
 
 Use 64-bit Python 3.11 (verified here with 3.11.17) with `venv` and `ensurepip`. Open PowerShell in the repository root. For an existing project `.venv`, skip creation. For a new checkout, use a local Python 3.11 executable. This example uses the location found on the development host. Substitute your interpreter path if different.
@@ -109,4 +111,4 @@ With the application running, use another terminal in the same folder for the tw
 .\.venv\Scripts\python.exe scripts/check_local.py
 ```
 
-The M6 suite adds output integrity, standalone charts, session expiry and export interaction checks. See [M6 verification](docs/M6_VERIFICATION_REPORT.md) and [M5.1 verification](docs/UI_REFINEMENT_REPORT.md). See [M5 verification](docs/M5_VERIFICATION_REPORT.md), [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). The full acceptance and performance gates remain open.
+The M6 suite adds output integrity, standalone charts, session expiry and export interaction checks. See [M6 verification](docs/M6_VERIFICATION_REPORT.md) and [M5.1 verification](docs/UI_REFINEMENT_REPORT.md). See [M5 verification](docs/M5_VERIFICATION_REPORT.md), [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). See the [M7 measurements](docs/M7_BENCHMARK.md) and [delivery and verification decisions](docs/DECISIONS.md).
