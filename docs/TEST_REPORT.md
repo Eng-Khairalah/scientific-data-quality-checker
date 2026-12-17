@@ -4,7 +4,38 @@
 
 ## Exit gate
 
-**PARTIAL at the designated endpoint.** The updated code passed all 16 essential scenarios on a fresh local process at `127.0.0.1:8502`. **Do not use the pre-existing process on port 8501 for private data.** The original process was still serving pre-fix code and reproduced D7-01, a same-name cross-session delivery error, with synthetic files. A healthy HTTP response does not prove that a server loaded updated modules. There was an established connection, so it was left intact pending authorization to end the in-memory session. Save any necessary work before restarting that process. Verify the new process with the browser isolation case on 8501 before accepting the deployment. Hold M8 for owner review. No change to the SRS or scientific criteria.
+**M7 COMPLETE · 17 December 2026.** The owner authorized replacement of the obsolete primary server. D7-01 passed on the new process at [127.0.0.1:8501](http://127.0.0.1:8501/). This closes the last deployment condition for the 16 M7 scenarios. M8 requires separate approval.
+
+### Primary endpoint verification
+
+The old 8501 process had returned the same synthetic marker to both sessions. The fix was first verified on 8502. Before restart, the clean checkout and live public main both pointed to `639fc5efc083b24ef6643b439f06bc1a8d383ece` (84 commits). The listener address, PID, start time, launch command and project virtual environment parent were matched before stopping only the obsolete 8501 listener. The current project was started from its root with the existing virtual environment. The 8502 process was left intact. The new listener stayed on loopback and retained its identity through verification. Both root and health returned HTTP 200 and passed the HTML and health body checks.
+
+| Check on the new primary process | Result |
+|---|---|
+| Two independent Chrome contexts (D7-01) | Both sessions prepared same-name, equal-length files before either download. The browser checked all 8,000 rows in each file. Each download contained its own marker once and the other marker zero times. |
+| Independent isolation check | A separate standard-library Python check, without SDQC imports, checked the test-run timestamps, parsed both downloads with strict CSV decoding and reconstructed all expected bytes. Both files were 1,288,039 bytes, with four fields per record. Exactly logical record 1,235 differed. All 16,000 statuses were VALID and all reasons empty. |
+| Stale downloads | Changing estimation settings removed HTML and kept CSV. A changed outlier rule, reanalysis, file replacement and a malformed replacement removed both controls. Session tests also rejected expired and foreign callbacks. Already saved files remain under user control. |
+| End-to-end | Actual environmental, physics and edge uploads produced six fresh downloads. The independent decoder checked all 27 records, statuses and reasons, HTML source hashes, both statistical groups, bounds and median estimates. Each offline HTML opened with only its own file request and printed to an in-memory A4 PDF. All 102 layout checks and 35 axe scans completed with no reported violations. Incomplete scanner assessments remain as noted below. |
+| Locality | Chrome 159.0.8154.59 recorded 617 GET, 6 PUT and 2 DELETE requests on loopback HTTP and 4 loopback WebSockets, all on 8501. No off-origin attempts or page errors were observed. Neither stream contained the tested upload markers or synthetic filenames. See the local transport diagnostic below. |
+| Regression | **491 passed in 110.59 s**, zero failures or skips, concurrent with the browser run. Pip found no broken requirements and 40/40 installed pins matched. SRS and lock digests matched the baseline below. The three real 128 MiB boundary tests accounted for 29.62 s of calls. They also passed in 29.22 s as a focused run. The longer suite time cannot be assigned to browser load alone. No executable code changed since the previous 45.15 s run. This is test runtime, separate from NFR-03. |
+
+SHA-256 values of the two synthetic downloads in session order were `5258d4a14f802f6b30952a6e90813dc26b9b746a0e95a28f19a9eb143334d3c7` and `cc6bbafd61d77bd1ec083dbdfe7aa8e7195ad9d627b2863d11ef2916f0407470`. The independent comparison generated the expected header and all rows with Python's CSV writer. The values in both inputs were identical except for a session-specific character inside the fixed-width note on row 1,235. No uploaded files, download URLs, prepared filenames or logs were committed.
+
+**Local transport diagnostic.** A separate log check initially flagged one Windows `asyncio` disconnect (`ConnectionResetError`, WinError 10054) in the locally redirected standard error stream. Its two traceback frames included local Python installation paths. No application frame, tested upload marker, browser page error or failed download accompanied it. The QA stream is excluded from Git. Keep it private and redact host paths before sharing diagnostics. A second run of `node scripts/release_browser.cjs isolation` on 8501 completed with two new contexts, the same independently verified file hashes, no foreign marker and no additional traceback. Both HTTP checks still passed on the same listener. This diagnostic did not block the deployment check.
+
+The closure run used the Node module paths in the setup below. The launch command runs in a separate terminal on a free port. Running the browser script with no scenario argument includes the isolation case.
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501
+.\.venv\Scripts\python.exe -B scripts/check_local.py --port 8501
+$env:SDQC_QA_PORT='8501'
+node scripts/release_browser.cjs
+.\.venv\Scripts\python.exe -B scripts/check_downloads.py
+.\.venv\Scripts\python.exe -m pytest -q -ra --durations=5
+.\.venv\Scripts\python.exe -m pip check
+```
+
+The original measurements below remain the evidence for the full M7 review. Only deployment verification and regression checks were repeated for closure.
 
 ## Baseline and regression
 
@@ -61,10 +92,10 @@ The [dated traceability matrix](TRACEABILITY.md) maps all 21 functional requirem
 | T10 | Formatting, review, estimates and abstention remained separate. Preparing suggestions left the analysis and annotated CSV unchanged. | Pass · no automatic edits |
 | T11 | Median 13.0 for two eligible issues. Fewer than five usable readings abstained. Numeric/time interpolation, bad, repeated and decreasing axes, endpoints and adjacent gaps covered. | Pass · no extrapolation |
 | T12 | Three CSV files matched every expected cell, status and reason. Three offline HTML documents printed. Header collisions and summaries also tested. | Pass · separate detail caps and output budget |
-| T13 | Replacement, removal, parse, profile, required columns, roles, criteria, reanalysis and failed analysis retired prior preparations. Independent settings and failures were tested. | Pass on updated code · see D7-01 |
+| T13 | Replacement, removal, parse, profile, required columns, roles, criteria, reanalysis and failed analysis retired prior preparations. Independent settings and failures were tested. | Pass on 8501 · see D7-01 |
 | T14 | Repeated analysis, input SHA-256 and result checks agreed. Only delivery identifiers and documented timestamps may vary. | Pass · scientific identity preserved |
 | T15 | All post-change reference runs met five seconds. Each resource limit was tested independently. | Pass after optimization · see initial miss below |
-| T16 | Actual uploads, approved settings, review, notes, both file types and independent byte checks completed. | Pass on updated code · engineering UAT |
+| T16 | Actual uploads, approved settings, review, notes, both file types and independent byte checks completed. | Pass on 8501 · engineering UAT |
 
 ### Numerical controls and stress
 
@@ -85,7 +116,7 @@ The [dated traceability matrix](TRACEABILITY.md) maps all 21 functional requirem
 
 - Scope was the local application, local synthetic data and public dependency metadata. Reviewed all 26 application Python modules, including an AST call inventory and manual handling of raw strings, generated markup, upload transport, exceptions, state and configuration. No app path found evaluating CSV values, deserializing arbitrary objects, opening a user-supplied path, posting data to an API or caching uploads globally. The app uses fixed bundled sample paths, native text widgets, escaped HTML/SVG and static workspace styles. The project test suite's internal fixtures are separate from the upload path.
 - An uploaded tag resembling a script stayed literal and the page flag remained unset. Independent parsing rejected active tags and event or resource attributes. Each offline document made only its initial local file request. Formula-like cells survived exactly with a visible Excel warning. Import columns as text. Quoting does not neutralize spreadsheet formula evaluation. Invalid input did not disclose the synthetic marker, trace or drive path in the rendered error.
-- Both servers listened on 127.0.0.1. Usage statistics were disabled, error details hidden and disconnected session TTL zero. Verified the multipart spool threshold of 21 MiB in app startup, above the transport cap of 20 MiB and domain cap of 20,000,000 bytes. No automatic application dataset persistence was found. Neither redirected stream from the verification server contained the checked source markers, filenames, columns, path fragment or traceback. Browser console checks and Git tracking checks also passed. This is not forensic inspection of OS paging, browser caches, crash dumps or all possible logs.
+- Both servers listened on 127.0.0.1. Usage statistics were disabled, error details hidden and disconnected session TTL zero. Verified the multipart spool threshold of 21 MiB in app startup, above the transport cap of 20 MiB and domain cap of 20,000,000 bytes. No automatic application dataset persistence was found. Neither redirected stream from the initial 8502 verification server contained the checked source markers, filenames, columns, path fragment or traceback. Browser console checks and Git tracking checks also passed. This is not forensic inspection of OS paging, browser caches, crash dumps or all possible logs.
 - The full updated Chrome run on 8502 recorded 613 GET, 6 PUT and 2 DELETE requests to `http://127.0.0.1:8502`, and 4 WebSockets to `ws://127.0.0.1:8502`. Request events were counted **before** the loopback restriction. No off-origin attempt or page error appeared in the observed workflows. Earlier 8501 runs also observed only the corresponding loopback HTTP and WS origins. No external systems were probed. Counters cover test contexts, not all machine traffic.
 - Two independent simultaneous browser contexts used identical names and equal-length 8,000-row inputs larger than 1 MiB, differing inside one record. On the updated process every output row and sentinel matched its owner and the foreign sentinel was absent. Cross-session artifact references and stale callbacks were refused. File or scientific changes invalidate both preparations. Recommendation generation, configuration or failure invalidates HTML only. CSV and HTML option changes or preparation failures retire their respective preparations. Filters are view-only. A user-controlled copy cannot be recalled. Native download URLs issued after a click must remain private. This is a trusted single-user local application, without access control for anyone who obtains a live media link.
 - Checked all 40 pinned PyPI name/version pairs against [OSV QueryBatch](https://api.osv.dev/v1/querybatch) on 16 December 2026 at 22:31:58 UTC (17 December locally). HTTP 200, 40 responses, zero returned matches. The Python standard library request below sent only public package metadata. This is a point-in-time advisory search. Unpublished vulnerabilities, OS, Chrome, build provenance and optional QA tools are outside that result. No runtime packages, Streamlit configuration or lock pins changed.
@@ -140,7 +171,7 @@ These are scripted researcher tasks plus visual review. No external participant 
 
 | ID and severity | Requirements and reproduction | Expected and observed before correction | Cause and change | Regression result and commit |
 |---|---|---|---|---|
-| D7-01 high privacy | FR-07, FR-19, FR-20, NFR-06. In two contexts prepare same-named large CSVs differing at row 1,235, then download both | Expected independent files. The old running process lacked the suffix. Both returned the first synthetic marker, reproduced twice | Shared native memory store sampled large payloads when deriving an ID. Scope the native filename per preparation and revalidate callbacks. A running pre-fix process must be replaced | Pass on current build. `test_delivery.py`, `test_release_lifecycle.py` and Chrome comparison of 16,000 rows. `e3186e40bb37c8ffb538ccf3d3260bb4e7a80dda` |
+| D7-01 high privacy | FR-07, FR-19, FR-20, NFR-06. In two contexts prepare same-named large CSVs differing at row 1,235, then download both | Expected independent files. The old running process lacked the suffix. Both returned the first synthetic marker, reproduced twice | Shared native memory store sampled large payloads when deriving an ID. Scope the native filename per preparation and revalidate callbacks. The original process was replaced with owner authorization | Closed on 8501. `test_delivery.py`, `test_release_lifecycle.py` and Chrome comparison of 16,000 rows. `e3186e40bb37c8ffb538ccf3d3260bb4e7a80dda` |
 | D7-02 medium privacy | FR-01, FR-20, NFR-10. Supply a synthetic directory and reserved basename or invalid suffix | Expected a safe leaf. Path text reached metadata and a reserved prefix survived | Source metadata was not normalized consistently. Keep the leaf, guard controls, suffix and reserved stems | Pass · `test_filename_privacy.py` and report escaping tests. `40d33b3bb491e3d87202e26fb5924ca1e5f6e127` |
 | D7-03 high correctness | FR-06, FR-07, BR-05. Disable the second physics rule, start an incomplete first bound, then complete it | Expected the second rule to stay disabled. It reverted to automatic | Early validation skipped later widgets. Render all drafts before validation | Pass · `test_release_settings.py`. `3e006c76cddfb651891da5db246da38033f5905e` |
 | D7-04 low usability | FR-04, BR-02. Display 79,999 of 100,000 conversions | Expected a below-threshold indication. It displayed 80.00% despite correct inference | Rounded text hid the boundary. Use inequalities near cutoffs | Pass · seven labeled cases and empty denominator in `test_release_settings.py`. `3e006c76cddfb651891da5db246da38033f5905e` |
@@ -168,7 +199,7 @@ The owner explicitly authorized verified M7 commits to public `origin/main`. Vis
 | `2416c5283532a7b3a3efcad7c9a5546f8405baff` | docs(privacy): explain delivery isolation, safe server upgrade and M7 decisions | Matched |
 | `82745a1512586eaa064a8ff9cb78281579c97604` | test(uat): exercise manual schema review and retiring both exports after removal | Matched |
 
-Documentation commits including this report are identified separately in the owner handoff. To verify the current tip and list the complete milestone history, use the following commands.
+The original report and deployment gate were published as `a349a20` and `639fc5e`. The owner handoff records the two closure documentation commits. To verify the current tip and list the complete milestone history, use the following commands.
 
 ```powershell
 git log --reverse --format="%H %s" 77e4c94..HEAD
