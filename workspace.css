@@ -99,6 +99,12 @@
         display: none;
     }
 }
+/* Native primary blue is too dark for small hovered labels on the night theme. */
+.st-key-workspace [role="tab"]:is(:hover, :focus-visible) {
+    color: inherit !important;
+    text-decoration: underline;
+    text-underline-offset: .18em;
+}
 .st-key-section button[aria-checked="true"], .st-key-workspace [role="tab"][aria-selected="true"],
 .st-key-workspace button[aria-checked="true"] {
     color: inherit !important;
