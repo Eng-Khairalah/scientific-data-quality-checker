@@ -8,6 +8,7 @@ const dir = 'tmp/m7-qa/'
 const port = process.env.SDQC_QA_PORT || '8501'
 assert(['8501', '8502'].includes(port))
 const url = 'http://127.0.0.1:' + port + '/'
+const expectedMilestone = 'M8'
 const sizes = [1920, 1440, 1024, 768, 390, 360]
 const traffic = new Map()
 const external = new Set()
@@ -143,6 +144,7 @@ async function session(browser) {
   const t = Date.now()
   await page.goto(url)
   await txt('Choose a dataset').waitFor()
+  assert.equal(await page.locator('.sdqc-brand small').innerText(), expectedMilestone)
   console.log('Startup (ms)', Date.now() - t)
   await sleep(600)
   return {page, click, role, select, nav, txt, button, shot, check, top, sleep, reports, settings,
@@ -368,6 +370,8 @@ async function offline(browser) {
     })
     p.on('pageerror', e => errors.push(e.name))
     await p.goto(file)
+    const badge = await p.locator('.report-header .badge-format').innerText()
+    assert.equal(badge.split(' · ')[0], 'Application ' + expectedMilestone)
     const report = await p.evaluate(() => ({
       active: document.querySelectorAll('script,iframe,embed,img,link,[onload],[src],[href]').length,
       changed: !!window.changed, charts: document.querySelectorAll('.chart-card svg').length,

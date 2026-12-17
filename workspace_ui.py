@@ -4,6 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from sdqc import APP_MILESTONE
 from sdqc.session import Session
 
 SECTIONS = {
@@ -39,9 +40,9 @@ def navigation():
     """The compact tab strip remains accessible with the sidebar collapsed."""
     st.html(Path(__file__).with_name("workspace.css"))
     with st.sidebar:
-        st.html("""
+        st.html(f"""
             <div class="sdqc-brand">
-              <span aria-hidden="true"><i></i><i></i><i></i></span>SDQC <small>M6</small>
+              <span aria-hidden="true"><i></i><i></i><i></i></span>SDQC <small>{APP_MILESTONE}</small>
             </div>
         """)
         st.html('<div class="sdqc-group">Data</div>')

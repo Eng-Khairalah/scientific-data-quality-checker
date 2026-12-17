@@ -15,6 +15,7 @@ import json
 from pathlib import PurePosixPath, PureWindowsPath
 import re
 
+from . import APP_MILESTONE
 from .models import (
     DELIMITERS, ENGINE_VERSION, AnalysisResult, InputError,
     OutlierCriterionResult, RowResult, Status,
@@ -537,7 +538,8 @@ def _header(parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig,
         f'<div class="brand-mark">{brand_svg()}'
         '<div><div class="brand-text">SDQC · Scientific Data Quality Checker</div>'
         "<h1>Scientific Data Quality Report</h1></div></div>"
-        f'<span class="badge badge-format">Application M6 ({_esc(REPORTING_VERSION)})</span>',
+        f'<span class="badge badge-format">Application {_esc(APP_MILESTONE)}'
+        f' · Reporting {_esc(REPORTING_VERSION)}</span>',
         "</div>",
         '<div class="meta-grid">',
         f'<div class="meta-item"><span class="meta-label">Dataset filename</span>'

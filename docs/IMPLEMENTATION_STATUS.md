@@ -2,6 +2,14 @@
 
 ## Current handoff · 17 December 2026 · M8 final delivery
 
+### M8 label correction
+
+The sidebar and both HTML report modes now read `APP_MILESTONE` from `sdqc/__init__.py`. Reporting remains 0.6.0. Restart the updated app after saving your work and prepare new reports to see the label. Previously saved reports and historical screenshots keep their original labels.
+
+The focused check regenerated both examples and compared them with the original M8 delivery. The CSV files matched byte for byte. Only the badge and timestamps changed in the HTML. The sidebar markup was checked in isolation and the four summary and detailed reports were rendered offline. The browser script now checks both labels. The full Windows suite and live browser checks below describe the original rehearsal and were not rerun for this correction.
+
+### Original installation rehearsal
+
 The owner approved M7. The M8 installation and acceptance rehearsal passed on Windows. Start with [the reviewer guide](../START_HERE.md) and [Windows quick start](../README.md#windows-quick-start). The source ZIP is made from the final published commit. Its commit ID, checksum and external location belong in the local delivery manifest and owner handoff. No GitHub Release, version tag, license choice or external deployment is part of this delivery.
 
 ### SRS 11.1 delivery checklist

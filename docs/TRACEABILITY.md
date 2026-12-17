@@ -2,7 +2,7 @@
 
 ## M8 final delivery · 17 December 2026
 
-The [SRS 11.1 checklist](IMPLEMENTATION_STATUS.md#srs-111-delivery-checklist) maps the required files and local outputs. The [M8 verification record](IMPLEMENTATION_STATUS.md#m8-verification-record) adds fresh-install evidence to the 39 requirements and 16 scenarios below. M7 results, including D7-01 and the benchmark, remain dated evidence. M8 made no application, test, scientific or dependency changes.
+The [SRS 11.1 checklist](IMPLEMENTATION_STATUS.md#srs-111-delivery-checklist) maps the required files and local outputs. The [M8 verification record](IMPLEMENTATION_STATUS.md#m8-verification-record) adds fresh-install evidence to the 39 requirements and 16 scenarios below. M7 results, including D7-01 and the benchmark, remain dated evidence. The subsequent M8 label correction covers FR-20 and NFR-07 in `workspace_ui.py` and `sdqc/reporting.py`. See the [focused checks](IMPLEMENTATION_STATUS.md#m8-label-correction) and the new assertions in `scripts/release_browser.cjs`. Scientific rules and dependencies are unchanged.
 
 | Scope | M8 evidence | Remaining limit |
 |---|---|---|
