@@ -1,41 +1,76 @@
 # Scientific Data Quality Checker
 
-**M6 · Reporting & Export.** Review a local CSV, approve the scientific rules, inspect the resulting observations and review suggestions separately. See the [interface guide and verification](docs/UI_REFINEMENT_REPORT.md) for comparisons, browser evidence and limitations. Download a complete annotated CSV and a printable HTML report in **Reports & Export**. See [M6 verification](docs/M6_VERIFICATION_REPORT.md).
+SDQC helps researchers and students review scientific CSV files before interpreting the measurements. Choose the columns and rules for your experiment, inspect questionable readings and export an annotated copy or a printable report. The original observations stay intact.
 
-**Upgrading an existing session** — Save any work you need, stop the old local Streamlit process and start it again from the updated checkout. An older process may still serve the wrong same-named large download across sessions. M7 adds a random suffix to each prepared browser filename to isolate delivery. It does not change scientific data. Keep generated links private and use a trusted local machine.
+Run SDQC on a trusted local computer. Processing stays in the local Streamlit session. There is no login, remote analysis service, automatic correction or automatic saving of uploads. The public repository contains code and synthetic examples. Keep real data, downloads, media links and diagnostic logs private.
 
-## Windows setup
+[Examples](#try-two-scientific-examples) · [Reading the results](#interpret-an-analysis) · [Export](#export-the-current-analysis) · [Architecture](#architecture) · [Tests](#verify-the-application) · [Delivery status](docs/IMPLEMENTATION_STATUS.md)
 
-Use 64-bit Python 3.11 (verified here with 3.11.17) with `venv` and `ensurepip`. Open PowerShell in the repository root. For an existing project `.venv`, skip creation. For a new checkout, use a local Python 3.11 executable. This example uses the location found on the development host. Substitute your interpreter path if different.
+## Windows quick start
+
+Use 64-bit Python 3.11 with `venv` and `ensurepip`. Extract the entire source ZIP or clone [the repository](https://github.com/Eng-Khairalah/scientific-data-quality-checker). Open PowerShell in the directory containing `app.py`, `requirements.txt` and `.streamlit/` so that Streamlit reads the [loopback and privacy settings](.streamlit/config.toml).
+
+**1. Create a new environment.** If the Windows launcher lists Python 3.11 (`py -0p`), run the following command.
 
 ```powershell
-& "$env:USERPROFILE\anaconda3\envs\ai_course\python.exe" -B -I -m venv .venv
+py -3.11 -m venv .venv
+```
+
+**Alternatively**, if the launcher is absent or does not list 3.11, enter the full path of an installed Python 3.11 executable at the prompt without surrounding quotes. Check the version before creating the environment. This route was exercised with 64-bit Python 3.11.17.
+
+```powershell
+$Python311 = Read-Host 'Full path to Python 3.11 python.exe'
+& $Python311 --version
+& $Python311 -m venv .venv
+```
+
+**2. Install and start.** Run each command from the same directory and resolve any errors before continuing. Installation needs access to the pinned packages. Using the environment's interpreter directly avoids activation or changes to the system execution policy.
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -c requirements-win-py311.lock
 .\.venv\Scripts\python.exe -m pip check
+$Port = 8501
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port $Port
 ```
 
-Use the project interpreter explicitly. No activation, global installation, PATH or execution policy change is necessary. The base interpreter must remain available. `requirements.txt` pins the five direct dependencies. The constraints file records the resolved Windows Python 3.11 dependency set. For another compatible platform resolve its dependencies from `requirements.txt` and verify them there.
+If a Python command is missing, check that you are in the extracted root and that `.venv\Scripts\python.exe` exists. For dependency errors, check the interpreter version and install from both supplied dependency files in a fresh environment.
 
-Streamlit provides the local interface. Pandas presents raw previews, NumPy remains pinned, Plotly for charts and Pytest for verification. No remote data service or account is required.
+**3. Open [SDQC on this computer](http://127.0.0.1:8501/).** If that port is busy, choose an unused port, for example `$Port = 8503`, repeat the launch command and use the matching URL. The server runs in the foreground. Save any needed outputs before pressing **Ctrl+C** in its terminal. A disconnect can discard in-memory state.
 
-## Start the application
+**Updating an existing installation.** Keep the base interpreter installed. Reuse your project environment only if it belongs to this checkout. Stop the old server after saving work, install against the supplied lock and restart from the updated project root. An older process can deliver the wrong large file when two sessions prepare same-named downloads. The current app adds a random suffix to each prepared browser filename for isolation.
 
-Run from the project root so Streamlit reads [.streamlit/config.toml](.streamlit/config.toml).
+## Try two scientific examples
 
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
+Choose **Upload & Preview → Synthetic samples** and use **Choose a dataset**. You can also select **Upload CSV** with the linked file. Check the original strings before opening **Column Profile & Settings**. Select the measurements and axis separately. Keep **Automatic IQR** for each measurement, then select **Run Analysis**.
 
-Open [the local application](http://127.0.0.1:8501) in a browser. The server is headless, bound to `127.0.0.1` with usage statistics disabled. Use the URL printed in the terminal if the default port is busy, or append `--server.port 8502` for an available alternative. Stop your foreground server with Ctrl+C.
+### Physics measurements
 
-## Review a CSV
+Use the [spring experiment](data/samples/physics_measurements.csv). Set **Axis (optional)** to `Elapsed_s` and **Measurement columns** to `Extension_mm` and `Force_N`.
+
+- **Overview** shows eight valid records, zero affected records and 16 evaluated readings. The zeros at the start are real observations.
+- **Statistical Analysis** shows means of 7 mm and 1.75 N in both groups. The automatic ranges are [−7, 21] and [−1.75, 5.25]. These limits describe this dataset. They do not establish physical laws.
+
+### Environmental observations
+
+Use the [hourly observations](data/samples/environmental_observations.csv). Set **Axis (optional)** to `ObservedAt` and select only `AirTemp_C` as a measurement.
+
+1. **Overview** shows ten records, seven valid and three affected. In **Quality Issues**, record 4 is missing, record 6 contains invalid text (`Error`) and record 10 has 32 °C, above the inclusive interval [6.5, 20.5].
+2. **Statistical Analysis** shows 15.375 °C for all eight finite readings and 13.0 °C for the seven evaluated, unflagged ones. In **Visualizations**, choose **Approved axis** to see the timestamps and the two true gaps.
+3. In **Correction Recommendations**, choose **Median**, select `AirTemp_C` under **Estimate only these measurements** and select **Generate Recommendations**. The two estimates are 13 °C. Record 10 remains a prompt for source review.
+4. In **Reports & Export**, use **Prepare CSV** then **Download annotated CSV**. Use **Prepare HTML report** then **Download HTML report**. The CSV keeps the blank, `Error` and 32 unchanged. The report presents the recommendations separately. [Review the export safety notes](#export-the-current-analysis) before opening a CSV in a spreadsheet.
+
+![Environmental overview showing seven valid and three affected records, three cell issues and eight evaluated readings](docs/screenshots/m7/Light-Overview-1440.png)
+
+[Compare both statistical groups and the IQR limits](docs/screenshots/m7/Light-Statistics-1440.png) · [Inspect the dark mobile chart and its gaps](docs/screenshots/m7/Dark-Charts-360.png) · [View the offline report](docs/screenshots/m7/offline.png)
+
+## Review your own CSV
 
 Use the Data, Analysis and Output groups in the sidebar or the compact tabs when the sidebar is collapsed. Choose Light, Dark or System from the Streamlit main menu. The sidebar shows the current dataset and analysis state. Results appear only after a successful run.
 
 1. In **Upload & Preview**, choose **Synthetic samples** or **Upload CSV**. The app accepts one UTF-8 CSV with or without BOM, up to 20,000,000 bytes including the header and BOM, 100,000 logical data records and 100 columns.
 2. Review file identity, dimensions, SHA-256 and up to ten original logical records per page. Expand **Read raw values and whitespace** for quoted strings and escaped line breaks. Choose comma, semicolon or tab manually if Auto cannot identify one unambiguous separator. Explicit UTF-8 options must agree with the BOM. Correct malformed records in the source system and select the file again.
-3. In **Column Profile & Settings**, open **Decimals and missing values** to choose a decimal point or comma. Enter one marker per line. Column-specific lists replace the file defaults for those columns. Blanks are missing. Matching is case-sensitive after trimming. Zero is protected. Negative readings are data by default. To use an exact sentinel such as `-9999`, select the specific column under **Use different markers for these columns** and list it there. `-9999.0` remains distinct. `NA` remains literal by default. No thousands separators are inferred.
-4. Compare suggested and approved types in the column profile. The ratio is finite conversions divided by non-missing cells across all records. Numeric suggestions start at 80% unless time or identifier evidence intervenes. Review ambiguous and mixed columns. The sample Signal column is deliberately mixed. Choose **Override column types**, select Signal and set it to Numeric to designate it as a measurement.
+3. In **Column Profile & Settings**, open **Decimals and missing values** to choose a decimal point or comma. Enter one marker per line. Column-specific lists replace the file defaults for those columns. Blanks and whitespace-only fields are always missing. The other defaults are `NaN`, `NULL` and `—` (em dash). Marker matching is case-sensitive after trimming. Zero is protected. Negative readings are data by default. To use an exact sentinel such as `-9999`, select the specific column under **Use different markers for these columns** and list it there. `-9999.0` remains distinct. `NA` remains literal by default. No thousands separators are inferred.
+4. Compare suggested and approved types in the column profile. The app accepts variable column names and order. It proposes Numeric, Date/Time, Identifier, Text/Category or Undetermined. The ratio is finite conversions divided by non-missing cells across all records. Numeric suggestions start at 80% unless time or identifier evidence intervenes. Review ambiguous and mixed columns. The sample Signal column is deliberately mixed. Choose **Override column types**, select Signal and set it to Numeric to designate it as a measurement.
 5. Choose measurements and an optional numeric or date/time axis. Type any required names in **Required columns** and press Enter. Missing names block configuration. Choose automatic IQR, disabled or two finite inclusive manual bounds per measurement. Enter bounds using the file decimal convention. Try [0, 100] for the SRS sample.
 6. Select **Run Analysis**. This checks the entire file and opens **Overview**. Changing a scientific rule clears the previous results. Review the new settings and run again.
 7. Replacing the file clears file-specific choices. Removing the upload or switching sources discards the current data from the app's session state. Reloading after a disconnect may require selecting the file again.
@@ -45,17 +80,17 @@ Do not use a public deployment for private research data. Run from the repositor
 ## Explore the results
 
 - **Overview** separates records, affected records and cell issues. Review primary row statuses, patterned issue bars for up to eight columns at a time, source column names, criteria and evaluation coverage. Abbreviated labels include the column position. Expand **Cell counts by column** to see complete names. The valid and affected shares use all records. Coverage uses finite readings.
-- **Quality Issues** combines column, primary row status, issue category, logical record and text filters with AND. Search matches a literal substring of the raw value, column, rule or reason, ignoring case. Reset to see all issues. The separate row table uses only status and record filters, so every reason remains available in **Record details**. Both tables page by ten. Expand **Read full issues on this page** for unabridged reasons and quoted originals.
+- **Quality Issues** combines column, primary row status, issue category, logical record and text filters with AND. Search matches a literal substring of the raw value, column, rule or reason, ignoring case. Reset to see all issues. The separate row table uses only status and record filters, so every reason remains available in **Record details**. Both tables page by ten. Record 1 is the first logical record after the header, even if a quoted field spans several lines. Expand **Read full issues on this page** for unabridged reasons and quoted originals.
 - **Statistical Analysis** compares both groups per measurement. An empty selection shows all approved measurements. Use the accompanying criteria and coverage to interpret each comparison.
-- **Visualizations** starts with logical record numbers. Select **Approved axis** for an increasing numeric or time axis. Time labels default to the source date or time, including any supplied offset. Select **Elapsed** for days or seconds from the start of the window. Hover for the exact source timestamp. Unsuitable axes fall back to record numbers with an explanation.
+- **Visualizations** starts with logical record numbers. Select **Approved axis** for a strictly increasing numeric or ISO date/time axis in source order. Keep time formats and timezone presence consistent, with at most six fractional second digits. Time labels default to the source date or time, including any supplied offset. Select **Elapsed** for days or seconds from the start of the window. Hover for the exact source timestamp. Unsuitable axes fall back to record numbers with an explanation.
 - Choose a **Record range** of up to 500 consecutive observations. Compare visible and total suspicious counts, or find a flagged record with the issue filters. Circles show screened, unflagged readings, diamonds mark suspicious readings, and open squares mean unevaluated. Dashed lines show available inclusive limits. Breaks preserve missing and invalid cells. Use the Plotly toolbar to zoom, pan or reset. **Inspect chart data** shows original values even when the scale prevents reliable plotting.
-- **Measurement distribution** offers a histogram or box plot of the selected window. Both include all finite observations of one measurement, including flagged and unevaluated values. They exclude estimates, missing and invalid cells. Choose a window with at least four finite observations and two distinct values. The box plot uses descriptive quartiles. Scientific classifications come from the applied criterion.
+- **Measurement distribution** offers a histogram or box plot of the selected window. Both include all finite observations of one measurement, including flagged and unevaluated values. They exclude estimates, missing and invalid cells. Choose a window with at least four finite observations and two distinct values. The plots are descriptive. Bin boundaries and whiskers may differ between interactive and static charts. Scientific classifications come from the applied criterion.
 
 ## Interpret an analysis
 
-- Every column is checked for missing values before conversion. Only approved measurements can produce invalid numeric or suspicious reading issues. Without measurements you can still check missingness.
+- Every column is checked for missing values before conversion. One row can have several issues. For example, the integrity sample has five cell issues across three affected rows. Only approved measurements can produce invalid numeric or suspicious reading issues. Without measurements you can still check missingness.
 - Each record retains all issues. Its primary status follows `INVALID` > `MISSING` > `NEEDS_REVIEW` > `VALID`. A valid row has no detected issue under the current rules. A flag calls for review. Neither status establishes scientific truth.
-- Automatic IQR needs at least eight finite readings and positive spread. The inclusive fences use linear quartiles and a multiplier of 1.5. Manual limits replace IQR. Disabled, insufficient, zero-spread and unreliable calculations leave finite readings unevaluated.
+- Automatic IQR needs at least eight finite readings and positive spread. Using linear quartiles, `IQR = Q3 − Q1`. The inclusive limits are `Q1 − 1.5 × IQR` and `Q3 + 1.5 × IQR`. Equality is accepted. Manual limits replace IQR. Disabled, insufficient, zero-spread and unreliable calculations leave finite readings unevaluated.
 - **All finite** includes flagged and unevaluated measurements. **Evaluated and unflagged** includes only readings screened and within bounds. An empty group has count 0 and N/A statistics. Another measurement's issue never removes an eligible cell.
 - To reproduce SRS §7.2 choose the reference sample, override `Signal` to Numeric, select only `Signal` as a measurement, choose `Time` as the axis and set Manual bounds to 0 and 100. Run analysis. Expect one issue of each type, three affected records, and means 222.05 and 24.1. Switch to Automatic IQR and repeat to see why two readings cannot support the criterion.
 
@@ -68,7 +103,7 @@ After **Run Analysis**, use the separate **Correction Recommendations** section.
 3. Filter by issue type and method. Browse up to 50 notes per page and select a note by record, issue and method. Compare the quoted original with the separate suggestion and review the rationale, evidence and limitations. You can copy an alternative manually. No change is applied or included in statistics.
 4. Use **Run Analysis** again to refresh the analysis and reset estimation to Disabled. Changing recommendation settings alone clears old notes and retains the current analysis.
 
-Median needs at least five finite, evaluated, unflagged observations from the same measurement. It can address missing values or plain nonnumeric text. Linear interpolation needs a strictly increasing approved numeric or ISO date/time axis and two eligible immediate neighbors around one missing cell. No extrapolation or filling consecutive gaps. Suspect readings warrant review. The engine never estimates an outlier. Every numerical alternative carries the label **Estimated — Not an observed measurement**. Check the scientific assumptions before using it.
+Median needs at least five finite, evaluated, unflagged observations from the same measurement. It can address missing values or plain nonnumeric text. Linear interpolation needs a strictly increasing approved numeric or ISO date/time axis and two eligible immediate neighbors around one missing cell. No extrapolation or filling consecutive gaps. Suspect readings warrant review. The engine never estimates an outlier. If screening is disabled or unavailable there are no eligible observations for that criterion. The note explains why the engine abstained. Every numerical alternative carries the label **Estimated — Not an observed measurement**. Check the scientific assumptions before using it.
 
 For a quick walkthrough choose **Environmental observations**, select only `AirTemp_C` and the `ObservedAt` axis, leave Automatic IQR enabled and run analysis. With estimation disabled expect three source reviews. Choose Median for `AirTemp_C` to see 13 for the missing and text entries. Switch to Linear interpolation for the same column to see 12.5 for the gap only. The reading 32 remains under review.
 
@@ -78,7 +113,7 @@ For controlled numeric and time examples use **Upload CSV** with the [M4 synthet
 
 After **Run Analysis**, open **Reports & Export**. Each file is prepared on demand in the current local session. Preparing a file does not save a copy to disk. Click the matching download button to save it. Downloads may contain sensitive observations. Review their contents before sharing.
 
-- **Prepare CSV** includes every original field in order, then `quality_status` and `quality_reasons`. The interface discloses the actual names if a case-insensitive collision requires a suffix such as `_2`. Each logical record retains all its issue reasons. Estimates and formatting alternatives stay out. The default output uses the source delimiter, UTF-8 without a BOM, double quotes when needed and CRLF record endings. CSV options allow a comma, semicolon or tab and an optional UTF-8 BOM. Quoting and the serialized file hash can change while the original logical values remain identical.
+- **Prepare CSV** includes every original field in order, then `quality_status` and `quality_reasons`. `quality_status` gives the primary status per record. `quality_reasons` lists every issue in source column order. The interface discloses the actual names if a case-insensitive collision requires a suffix such as `_2`. Each logical record retains all its issue reasons. Estimates and formatting alternatives stay out. The default output uses the source delimiter, UTF-8 without a BOM, double quotes when needed and CRLF record endings. CSV options allow a comma, semicolon or tab and an optional UTF-8 BOM. Quoting and the serialized file hash can change while the original logical values remain identical.
 - **Excel safety.** Spreadsheets may execute formula-like text even when quoted. SDQC warns about common triggers and leaves the cells untouched. Avoid opening untrusted CSV files directly. Use a text import wizard and set every column to Text. Keep this precaution even when the detector reports zero triggers.
 - **Prepare HTML report** includes analysis and generation times, identities, settings, applied rules, results, limitations and a separate recommendation section. Generate recommendations first if desired. Detailed mode includes an original preview of up to ten records by eight columns and the first 500 entries in each detail table by default. Choose up to 5,000 per table. Summary omits individual entries and the preview. Both modes can include charts and identifying information. Neither mode anonymizes the data.
 - **Report options** configure static charts independently of the on-screen views. Trends and optional distributions share a consecutive window of up to 500 records. Choose one approved measurement or the first six. Chart captions indicate coverage. Report statistics cover all records. Open the downloaded HTML offline and use the browser's **Print → Save as PDF** for a PDF copy.
@@ -86,7 +121,7 @@ After **Run Analysis**, open **Reports & Export**. Each file is prepared on dema
 
 ## Synthetic samples
 
-Expand **Original sample and field guide** to see the original CSV and download the file or its Markdown guide.
+Expand **Original sample and field guide** to see the original CSV and download the file or its Markdown guide. The M1 label identifies the sample library and M6 identifies the reporting feature in the UI and reports. The current project milestone is recorded in [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
 | Synthetic file | What to inspect |
 |---|---|
@@ -97,18 +132,41 @@ Expand **Original sample and field guide** to see the original CSV and download 
 
 See the [fixture guide](data/samples/README.md) for measurement roles, settings and hand-derived expectations. Only synthetic data belongs in the sample directory. Keep private inputs and generated reports out of Git.
 
+## Architecture
+
+[app.py](app.py) coordinates the Streamlit panels. One [Session](sdqc/session.py) per browser session owns the source, configuration and currently accepted output objects. The domain modules can run directly in Python without Streamlit.
+
+1. [CSV intake](sdqc/loader.py) checks structure before conversion and retains the original bytes and ordered text fields. [Profiling](sdqc/profiler.py) proposes types. [Configuration](sdqc/config.py) records researcher overrides, markers, roles and limits.
+2. [Analysis](sdqc/analyzer.py) combines [cell checks](sdqc/validator.py), [outlier criteria](sdqc/outliers.py) and [statistics](sdqc/statistics.py) into one immutable [analysis result](sdqc/models.py). The tables and [Plotly views](sdqc/visualization.py) read that result.
+3. [Recommendations](sdqc/recommendations.py) use the analysis as evidence and keep suggestions separate. [Reporting](sdqc/reporting.py) writes annotations from the original fields and issues. HTML may also use current notes and [static charts](sdqc/report_charts.py). Neither branch writes back to the source.
+
 ## Verify the application
 
-From the project root, run the automated checks. They include Streamlit AppTest and do not need an existing server.
+From the project root, run the full suite, including Streamlit AppTest. No running server is required.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q -ra
 ```
 
-With the application running, use another terminal in the same folder for the two live HTTP checks. Pass `--port 8502` if using that port.
+With the app running, open a second PowerShell terminal at the same root and set the port to match the server. This checks the root page and health response. For a functional check, repeat the two walkthroughs and inspect the downloaded files.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/check_local.py
+$Port = 8501
+.\.venv\Scripts\python.exe scripts/check_local.py --port $Port
 ```
 
-The M6 suite adds output integrity, standalone charts, session expiry and export interaction checks. See [M6 verification](docs/M6_VERIFICATION_REPORT.md) and [M5.1 verification](docs/UI_REFINEMENT_REPORT.md). See [M5 verification](docs/M5_VERIFICATION_REPORT.md), [M4 verification](docs/M4_VERIFICATION_REPORT.md), [M3 verification](docs/M3_VERIFICATION_REPORT.md), [M2 verification](docs/M2_VERIFICATION_REPORT.md), [coverage](docs/TRACEABILITY.md), [current status](docs/IMPLEMENTATION_STATUS.md), the [M1 report](docs/M1_VERIFICATION_REPORT.md) and the [SRS](docs/SRS.md). See the [M7 measurements](docs/M7_BENCHMARK.md) and [delivery and verification decisions](docs/DECISIONS.md).
+Run the synthetic benchmark separately. The command exercises clean and mixed workloads up to 100,000 records. Use `--case reference` to run just the two 10,000 × 20 cases.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.benchmark
+```
+
+The M8 rehearsal on Windows used a fresh directory and virtual environment with the explicit Python 3.11.17 path. The Windows launcher on this host listed only Python 3.9. All 40 locked versions matched, `pip check` found no broken requirements and 491 tests passed in 124.14 s. The install used cached packages. A different machine or operating system needs its own verification.
+
+The [M7 test report](docs/TEST_REPORT.md) records 491 passing tests and verification of real browser downloads. The [M7 performance measurements](docs/M7_BENCHMARK.md) cover parsing through default recommendations, excluding upload, rendering and export. After optimization all reference runs met the five-second target on the recorded Windows desktop. The slowest was 0.682 s in the full matrix and 3.537 s in the additional comparison. Full-suite elapsed time includes unrelated tests. Neither benchmark establishes a latency guarantee at the resource limits.
+
+For the current installation evidence and delivery checklist, see [implementation status](docs/IMPLEMENTATION_STATUS.md). Review [traceability](docs/TRACEABILITY.md), the [SRS](docs/SRS.md) and [technical decisions](docs/DECISIONS.md) for the exact rules and remaining limitations. The browser exercises are engineering checks. They do not certify accessibility or replace validation by the intended users. Keep local diagnostics private as an operating-system disconnect can include interpreter paths.
+
+### Earlier milestones
+
+[Foundation](docs/M1_VERIFICATION_REPORT.md) · [Intake](docs/M2_VERIFICATION_REPORT.md) · [Analysis](docs/M3_VERIFICATION_REPORT.md) · [Recommendations](docs/M4_VERIFICATION_REPORT.md) · [Dashboard](docs/M5_VERIFICATION_REPORT.md) · [UI refinement](docs/UI_REFINEMENT_REPORT.md) · [Export](docs/M6_VERIFICATION_REPORT.md)
