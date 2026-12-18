@@ -1,0 +1,4 @@
+# Keep source and fixture fingerprints stable across Windows and Unix.
+* text=auto eol=lf
+*.csv -text
+*.png binary
