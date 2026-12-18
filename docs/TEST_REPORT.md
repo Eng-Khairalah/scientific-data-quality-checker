@@ -1,4 +1,14 @@
-# SDQC M7 test report
+# SDQC test report
+
+## M8.1 reference workflow
+
+On 18 December 2026, [Windows job 155389186523](https://github.com/Eng-Khairalah/scientific-data-quality-checker/actions/runs/50368571821/job/155389186523) at `afa3e9d77340` passed all **499 tests** in 31.79 seconds, zero skips. The 40 package pins matched and pip found no broken requirements. The eight added tests cover mixed columns, reference settings and startup. Use [the documented commands](../README.md#verify-the-application) to reproduce this run.
+
+Chrome 159 opened a fresh loopback instance after both health and root returned HTTP 200. The [saved overview](screenshots/m8/reference-overview.png) shows one valid, missing, invalid and flagged row each. The browser exercised the opt-in settings and downloaded CSV and HTML. The independent CSV reader confirmed all four original records, including the literal Error in Signal at logical record 3. The extracted HTML means were 222.05 and 24.1. No external browser requests or page errors were detected for this workflow.
+
+This run covers the full Python suite and the focused browser path. Earlier M7 browser coverage, accessibility checks and performance results retain their original dates. The Windows launcher itself has automated port and process tests. The browser workflow launches through the same server helper, without manually double-clicking a batch file.
+
+## Original M7 verification
 
 17 December 2026 · Windows · Engineering verification and agent-executed UAT.
 

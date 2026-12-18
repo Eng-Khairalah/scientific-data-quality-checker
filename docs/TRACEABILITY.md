@@ -1,5 +1,12 @@
 # SDQC requirements and verification matrix
 
+## M8.1 review · 18 December 2026
+
+| Scope | Evidence |
+|---|---|
+| FR-04–07, FR-09–11, FR-19–20, BR-01–04, NFR-01, NFR-07, NFR-10, T03–06, T12–13 | [Example configuration](../sdqc/reference.py), [scope tests](../tests/test_reference_scope.py) and [Streamlit tests](../tests/test_reference_ui.py) cover the mixed column, unchanged text, manual range, stale outputs and the identically named file with different contents. |
+| FR-20, NFR-09, T16 | [Launcher tests](../tests/test_start_local.py) check selection of a different port. [Windows verification](../scripts/verify_release.py) uses the [browser driver](../scripts/release_browser.cjs) and decodes the downloaded files. |
+
 ## M8 final delivery · 17 December 2026
 
 The [SRS 11.1 checklist](IMPLEMENTATION_STATUS.md#srs-111-delivery-checklist) maps the required files and local outputs. The [M8 verification record](IMPLEMENTATION_STATUS.md#m8-verification-record) adds fresh-install evidence to the 39 requirements and 16 scenarios below. M7 results, including D7-01 and the benchmark, remain dated evidence. The subsequent M8 label correction covers FR-20 and NFR-07 in `workspace_ui.py` and `sdqc/reporting.py`. See the [focused checks](IMPLEMENTATION_STATUS.md#m8-label-correction) and the new assertions in `scripts/release_browser.cjs`. Scientific rules and dependencies are unchanged.

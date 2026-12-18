@@ -1,5 +1,15 @@
 # SDQC technical decisions
 
+## M8.1 delivery decisions · 18 December 2026
+
+### D34 · Distinguish an unexamined column from a numeric reading
+
+The inference threshold in BR-02 stays at 80%. A mixed column omitted from numeric checks can contain arbitrary text. Settings, Overview and the two HTML modes identify such columns and disclose the conversion counts. They do not classify text as bad data simply because it resembles a diagnostic. The researcher must approve a measurement. For SRS §7.2 a separate switch recognizes the entire four-row table, uses the documented default markers, approves Signal and applies the example bounds. Changing a value or the order removes this shortcut. CSV cells are never replaced.
+
+### D35 · Identify the running copy
+
+M8 is the delivery milestone. Application build 0.8.1 is separate from analysis 0.3.1, recommendations 0.4.0 and reporting 0.6.0. The application build participates in HTML report identity. The Windows launcher starts this copy on a free local port and stops only its own process. The M7 screenshots are retained as dated evidence. Licensing remains undecided.
+
 ## M7 verification decisions · 17 December 2026
 
 ### D30 · Separate the scientific file from its delivery identity

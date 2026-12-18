@@ -2,6 +2,12 @@
 
 SDQC is a local, read-only CSV review application for Windows. Use synthetic data on your first run. Keep research data and reports on a trusted computer.
 
+## First run on Windows
+
+Extract the source ZIP in full. With 64-bit Python 3.11 installed, open [START_SDQC.cmd](START_SDQC.cmd) in the directory containing [app.py](app.py). The launcher uses a local .venv and an unused loopback port. Keep the terminal open. Confirm **M8** in the sidebar and **v0.8.1** in the browser title. If you see an earlier version, use the new address printed by the launcher. Save downloads before closing a session.
+
+The first dataset is the [SRS reference example](README.md#four-record-reference-example). Open **Settings**, enable **Use SRS example settings** and select **Run Analysis**. The expected sequence is VALID, MISSING, INVALID, NEEDS_REVIEW. The source text Error stays intact. For a report, generate recommendations if desired, then choose **Reports & Export → Prepare HTML report → Download HTML report**.
+
 ## Review a dataset
 
 1. Extract the complete source ZIP. If it came with a separate examples folder, open `environment.html` there for a preview of a finished report. The app runs from the source folder containing `app.py` and `.streamlit`.

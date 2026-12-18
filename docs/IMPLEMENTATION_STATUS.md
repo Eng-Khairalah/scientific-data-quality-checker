@@ -1,6 +1,12 @@
 # SDQC implementation status
 
-## Current handoff · 17 December 2026 · M8 final delivery
+## M8.1 · 18 December 2026 · Windows build 0.8.1
+
+The [quick start](../README.md#windows-quick-start) launches a fresh copy on a free loopback port. The [worked example](../README.md#four-record-reference-example) explains the opt-in settings and the warning when a mixed column is not selected. Existing HTML files remain static. Application build 0.8.1 is separate from the M8 milestone and reporting engine 0.6.0.
+
+[Windows verification run 50368571821](https://github.com/Eng-Khairalah/scientific-data-quality-checker/actions/runs/50368571821) on `afa3e9d77340` passed 499 tests in 31.79 seconds with no skips. The live Chrome walkthrough preserved four source records and checked their annotations and two means. The [current screenshot](screenshots/m8/reference-overview.png) comes from that run. The [test report](TEST_REPORT.md#m81-reference-workflow) gives scope and limits. License selection is deferred.
+
+## Original handoff · 17 December 2026 · M8 final delivery
 
 ### M8 label correction
 

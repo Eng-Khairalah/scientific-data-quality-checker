@@ -4,9 +4,15 @@ SDQC helps researchers and students review scientific CSV files before interpret
 
 Run SDQC on a trusted local computer. Processing stays in the local Streamlit session. There is no login, remote analysis service, automatic correction or automatic saving of uploads. The public repository contains code and synthetic examples. Keep real data, downloads, media links and diagnostic logs private.
 
-[Examples](#try-two-scientific-examples) · [Reading the results](#interpret-an-analysis) · [Export](#export-the-current-analysis) · [Architecture](#architecture) · [Tests](#verify-the-application) · [Delivery status](docs/IMPLEMENTATION_STATUS.md)
+[Four-row example](#four-record-reference-example) · [More examples](#try-two-scientific-examples) · [Reading the results](#interpret-an-analysis) · [Export](#export-the-current-analysis) · [Architecture](#architecture) · [Tests](#verify-the-application) · [Delivery status](docs/IMPLEMENTATION_STATUS.md)
 
 ## Windows quick start
+
+**M8 · v0.8.1** — Extract the entire source archive to a new folder and double-click [START_SDQC.cmd](START_SDQC.cmd). With 64-bit Python 3.11 installed, it creates a local environment if necessary, installs missing locked packages, checks the environment and opens a fresh loopback port. The first install needs access to the packages. The launcher leaves existing Streamlit processes alone.
+
+If a tab or an exported file says **M6**, check the new browser tab for **SDQC M8 · v0.8.1**. An older tab can still point to another running installation. Start from this copy, review the settings and prepare a fresh HTML report. Existing HTML files are static. Save downloads before closing a server with Ctrl+C.
+
+### Manual setup
 
 Use 64-bit Python 3.11 with `venv` and `ensurepip`. Extract the entire source ZIP or clone [the repository](https://github.com/Eng-Khairalah/scientific-data-quality-checker). Open PowerShell in the directory containing `app.py`, `requirements.txt` and `.streamlit/` so that Streamlit reads the [loopback and privacy settings](.streamlit/config.toml).
 
@@ -39,6 +45,23 @@ If a Python command is missing, check that you are in the extracted root and tha
 
 **Updating an existing installation.** Keep the base interpreter installed. Reuse your project environment only if it belongs to this checkout. Stop the old server after saving work, install against the supplied lock and restart from the updated project root. An older process can deliver the wrong large file when two sessions prepare same-named downloads. The current app adds a random suffix to each prepared browser filename for isolation.
 
+## Four-record reference example
+
+Choose **SRS reference example** or upload the [same CSV](data/samples/srs_reference_example.csv). In **Settings**, turn on **Use SRS example settings**, then select **Run Analysis**. The switch checks every header and field. It works for the same data with a different filename. It never assigns the example range to another experiment.
+
+| Record | Time | Signal | Temperature | Expected status | Reason |
+|---|---|---|---|---|---|
+| 1 | 10 | 24.1 | 20 | VALID | In range |
+| 2 | 11 | — | 21 | MISSING | Configured missing marker |
+| 3 | 12 | Error | 22 | INVALID | A numeric reading was expected |
+| 4 | 13 | 420 | 20 | NEEDS_REVIEW | Above the illustrative upper bound of 100 |
+
+The [worked example](docs/SRS.md#7-data-model-and-worked-example) uses **Signal** as the only measurement, **Time** as the axis and **Temperature** as context. Its inclusive bounds are 0 to 100. The two finite readings average 222.05. The only unflagged reading is 24.1. The CSV keeps every original cell.
+
+Without the switch, only two of three non-missing Signal values convert to numbers (66.67%). That falls below the 80% suggestion threshold. Unselected columns receive missing-value checks only. The app and both report modes flag mixed columns that were omitted from numeric checks. For other datasets, use **Override column types → Numeric**, then select the column in **Measurement columns**. Choose limits only with evidence. Automatic IQR needs eight finite readings and a positive spread. A valid status covers the rules actually applied.
+
+![SDQC M8 overview of the four reference records showing one valid row and one of each issue type](docs/screenshots/m8/reference-overview.png)
+
 ## Try two scientific examples
 
 Choose **Upload & Preview → Synthetic samples** and use **Choose a dataset**. You can also select **Upload CSV** with the linked file. Check the original strings before opening **Column Profile & Settings**. Select the measurements and axis separately. Keep **Automatic IQR** for each measurement, then select **Run Analysis**.
@@ -58,10 +81,6 @@ Use the [hourly observations](data/samples/environmental_observations.csv). Set 
 2. **Statistical Analysis** shows 15.375 °C for all eight finite readings and 13.0 °C for the seven evaluated, unflagged ones. In **Visualizations**, choose **Approved axis** to see the timestamps and the two true gaps.
 3. In **Correction Recommendations**, choose **Median**, select `AirTemp_C` under **Estimate only these measurements** and select **Generate Recommendations**. The two estimates are 13 °C. Record 10 remains a prompt for source review.
 4. In **Reports & Export**, use **Prepare CSV** then **Download annotated CSV**. Use **Prepare HTML report** then **Download HTML report**. The CSV keeps the blank, `Error` and 32 unchanged. The report presents the recommendations separately. [Review the export safety notes](#export-the-current-analysis) before opening a CSV in a spreadsheet.
-
-![Environmental overview showing seven valid and three affected records, three cell issues and eight evaluated readings](docs/screenshots/m7/Light-Overview-1440.png)
-
-[Compare both statistical groups and the IQR limits](docs/screenshots/m7/Light-Statistics-1440.png) · [Inspect the dark mobile chart and its gaps](docs/screenshots/m7/Dark-Charts-360.png) · [View the offline report](docs/screenshots/m7/offline.png)
 
 ## Review your own CSV
 
@@ -142,6 +161,16 @@ See the [fixture guide](data/samples/README.md) for measurement roles, settings 
 
 ## Verify the application
 
+The [Windows workflow](.github/workflows/windows.yml) runs on main pushes and pull requests. It checks the locked environment, the full pytest suite, both served endpoints, the SRS workflow in Chrome and the exported files. Only the synthetic overview is retained as a workflow artifact. No research files are needed.
+
+To reproduce locally in PowerShell, start in the project directory after the manual setup. The browser check additionally needs Node.js, npm and Chrome. Omit the npm commands and the `--browser` flag to run only the Python checks.
+
+```powershell
+npm install --prefix ./tmp/browser --ignore-scripts --no-save --package-lock=false --no-fund --no-audit playwright-core@1.66.0 axe-core@4.11.1
+$env:NODE_PATH = (Resolve-Path .\tmp\browser\node_modules).Path
+.\.venv\Scripts\python.exe -B -m scripts.verify_release --browser
+```
+
 From the project root, run the full suite, including Streamlit AppTest. No running server is required.
 
 ```powershell
@@ -161,12 +190,16 @@ Run the synthetic benchmark separately. The command exercises clean and mixed wo
 .\.venv\Scripts\python.exe -B -m scripts.benchmark
 ```
 
-The M8 rehearsal on Windows used a fresh directory and virtual environment with the explicit Python 3.11.17 path. The Windows launcher on this host listed only Python 3.9. All 40 locked versions matched, `pip check` found no broken requirements and 491 tests passed in 124.14 s. The install used cached packages. A different machine or operating system needs its own verification.
+The [M8.1 test report](docs/TEST_REPORT.md#m81-reference-workflow) records 499 passing tests and the four-record Chrome walkthrough with real downloads.
+
+The original M8 rehearsal on Windows used a fresh directory and virtual environment with the explicit Python 3.11.17 path. The Windows launcher on this host listed only Python 3.9. All 40 locked versions matched, `pip check` found no broken requirements and 491 tests passed in 124.14 s. The install used cached packages. A different machine or operating system needs its own verification.
 
 The [M7 test report](docs/TEST_REPORT.md) records 491 passing tests and verification of real browser downloads. The [M7 performance measurements](docs/M7_BENCHMARK.md) cover parsing through default recommendations, excluding upload, rendering and export. After optimization all reference runs met the five-second target on the recorded Windows desktop. The slowest was 0.682 s in the full matrix and 3.537 s in the additional comparison. Full-suite elapsed time includes unrelated tests. Neither benchmark establishes a latency guarantee at the resource limits.
 
 For the current installation evidence and delivery checklist, see [implementation status](docs/IMPLEMENTATION_STATUS.md). Review [traceability](docs/TRACEABILITY.md), the [SRS](docs/SRS.md) and [technical decisions](docs/DECISIONS.md) for the exact rules and remaining limitations. The browser exercises are engineering checks. They do not certify accessibility or replace validation by the intended users. Keep local diagnostics private as an operating-system disconnect can include interpreter paths.
 
 ### Earlier milestones
+
+Historical screenshots record the builds tested at the time. Older badges in these records may differ from the running version.
 
 [Foundation](docs/M1_VERIFICATION_REPORT.md) · [Intake](docs/M2_VERIFICATION_REPORT.md) · [Analysis](docs/M3_VERIFICATION_REPORT.md) · [Recommendations](docs/M4_VERIFICATION_REPORT.md) · [Dashboard](docs/M5_VERIFICATION_REPORT.md) · [UI refinement](docs/UI_REFINEMENT_REPORT.md) · [Export](docs/M6_VERIFICATION_REPORT.md)
