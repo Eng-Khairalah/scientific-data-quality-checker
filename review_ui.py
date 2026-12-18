@@ -7,7 +7,9 @@ from table_ui import result_table
 from sdqc.config import Mode, Rule
 from sdqc.models import Dataset, InputError
 from sdqc.profiler import ColumnProfile, ColumnType
+from sdqc.reference import configure_reference, is_reference
 from sdqc.session import Session
+from scope_ui import show_exclusions
 from sdqc.validator import ReadingOptions
 
 
@@ -110,6 +112,20 @@ def _rules(data: Dataset, measurements: list[str], decimal: str, key: str):
 
 def review_settings(state: Session, data: Dataset) -> None:
     key = f"settings-{state.generation}-{state.structure_version}-"
+    if is_reference(data):
+        st.info(
+            "This file matches the SRS example. To check Error as invalid and 420 as "
+            "outside the example range, enable the settings below and run the analysis."
+        )
+        if st.toggle(
+            "Use SRS example settings", key=key + "reference",
+            help="Use the default decimal point and missing markers. Turn off for custom settings.",
+        ):
+            configure_reference(state)
+            st.success("Signal · Numeric · 0 to 100 inclusive | Axis · Time | Context · Temperature")
+            st.caption("These limits are for this example only. The original cells stay unchanged.")
+            _show_profiles(state.profiles, {c.name: c.kind for c in state.config.columns})
+            return
     profiles = _interpretation(state, data, key)
     profile_view = st.container()
     st.subheader("Researcher settings")
@@ -147,6 +163,7 @@ def review_settings(state: Session, data: Dataset) -> None:
         st.info("No numeric columns approved. Review suggested types or use the missing counts.")
     if not measurements:
         st.caption("No measurements selected. Analysis will check missing values only.")
+    show_exclusions(profiles, measurements)
     rules = _rules(data, measurements, profiles[0].options.decimal, key)
     state.configure(
         types=approved, measurements=measurements, axis=axis, required=required, rules=rules,

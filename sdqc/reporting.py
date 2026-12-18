@@ -20,6 +20,7 @@ from .models import (
     DELIMITERS, ENGINE_VERSION, AnalysisResult, InputError,
     OutlierCriterionResult, RowResult, Status,
 )
+from .profiler import mixed_outside_measurements
 from .recommendations import (
     RECOMMENDATION_VERSION, InterpolationEvidence, MedianEvidence,
     Recommendation, RecommendationKind, RecommendationResult, estimate_text,
@@ -615,6 +616,18 @@ def _settings(parts: _Output, analysis: AnalysisResult, included_rows: int) -> N
         f'<span class="meta-value">{_esc("; ".join(overrides_notes) if overrides_notes else "None")}</span></div>'
     )
     parts.append("</div>")
+    excluded = mixed_outside_measurements(analysis.profiles, m.measurements)
+    if excluded:
+        parts.append(
+            '<div class="callout callout-warn"><strong>Mixed columns outside numeric checks</strong>'
+            '<p>Only missing values were checked in these columns. VALID does not confirm that '
+            'their other cells are numeric. To check a measurement, approve it as Numeric, '
+            'select it in Measurement columns and run the analysis again.</p><ul>'
+        )
+        for p in excluded:
+            parts.append(f"<li>{_esc(p.name)} · {p.finite:,} of {p.present:,} non-missing values "
+                         "are finite numbers</li>")
+        parts.append("</ul></div>")
 
     parts.append(
         '<div class="table-wrap"><table><thead><tr>'
@@ -960,7 +973,7 @@ def _classifications(parts: _Output, analysis: AnalysisResult, config: HtmlRepor
         )
         for row in analysis.rows[:included_rows]:
             reasons_cell = (
-                "No issues detected"
+                "No issues detected under the selected rules"
                 if not row.issues
                 else format_row_reasons(row)
             )

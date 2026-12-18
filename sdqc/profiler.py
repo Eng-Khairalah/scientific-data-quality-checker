@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time
 from enum import StrEnum
 import re
-from typing import Mapping
+from typing import Iterable, Mapping
 
 from .models import Dataset, InputError
 from .validator import SAFE_INTEGER_DIGITS, NumberKind, ReadingOptions, number, plain_decimal
@@ -158,4 +158,16 @@ def profile_dataset(
             ReadingOptions(options.decimal, overrides[name], column=name) if name in overrides else options,
         )
         for i, name in enumerate(data.headers)
+    )
+
+
+def mixed_outside_measurements(
+    profiles: tuple[ColumnProfile, ...], measurements: Iterable[str],
+) -> tuple[ColumnProfile, ...]:
+    """Expose mixed numeric candidates omitted from measurement validation."""
+    selected = set(measurements)
+    return tuple(
+        p for p in profiles
+        if p.name not in selected and 0 < p.finite < p.present
+        and p.suggested in (ColumnType.UNKNOWN, ColumnType.NUMERIC)
     )

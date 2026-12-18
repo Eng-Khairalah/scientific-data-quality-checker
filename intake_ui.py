@@ -12,8 +12,8 @@ SAMPLE_DIR = Path(__file__).resolve().parent / "data" / "samples"
 SAMPLES = {
     "SRS reference example": (
         "srs_reference_example.csv",
-        "Four observations from the specification. Compare the original Signal "
-        "values with the manual bounds in the sample guide.",
+        "Four observations from the specification. Open Settings and turn on "
+        "Use SRS example settings to check Signal against the example range.",
     ),
     "Physics measurements": (
         "physics_measurements.csv",

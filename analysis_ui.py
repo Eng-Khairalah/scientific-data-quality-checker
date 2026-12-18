@@ -3,6 +3,7 @@
 import streamlit as st
 
 from table_ui import result_table
+from scope_ui import show_exclusions
 
 from sdqc.models import AnalysisResult
 from sdqc.session import Session
@@ -86,6 +87,7 @@ def overview(result: AnalysisResult, *, visible: bool) -> None:
     m = result.metrics
     cov = m.coverage
     st.header("Overview")
+    show_exclusions(result.profiles, m.measurements)
     st.markdown(f":material/table_chart: **{m.total_rows:,}** logical records  ·  "
                 f"**{m.total_columns}** columns  ·  Measurements **{len(m.measurements)}**  ·  "
                 f"Engine {result.engine_version}")

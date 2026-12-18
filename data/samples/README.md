@@ -17,6 +17,8 @@ Statistics below use the order **(count, mean, minimum, maximum)**. The first gr
 
 ## A · SRS reference example
 
+In Settings, enable **Use SRS example settings** and select **Run Analysis**. The switch appears only when every header and original field matches this four-record example. Turn it off to configure the experiment manually. A matching filename alone never selects these bounds.
+
 [Specification §7.2](../../docs/SRS.md) supplies the three input columns. Status is derived and therefore absent from the CSV. Only 2 of 3 non-missing values are finite. In **Override column types**, choose `Signal` and set its approved type to **Numeric**. Select `Signal` alone as the measurement and set **Manual bounds** to 0 and 100 inclusive. Use `Time` as a numeric axis and keep `Temperature` as context. No units are assumed.
 
 | Logical row | Signal | Expected primary status | Reason |
