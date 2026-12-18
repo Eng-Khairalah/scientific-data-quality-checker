@@ -131,7 +131,7 @@ def test_app_runs_and_selects_original_samples():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     assert not app.exception
     assert app.title[0].value == "Scientific Data Quality Checker"
-    assert "M1" in app.caption[0].value
+    assert "Synthetic samples · M8 · v0.8.1" == app.caption[0].value
     assert "not available yet" in app.info[0].value
     assert not app.get("file_uploader")
     options = app.selectbox[0].options

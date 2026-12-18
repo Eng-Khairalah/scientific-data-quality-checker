@@ -11,6 +11,7 @@ from intake_ui import parse_source, select_source
 from workspace_ui import navigation, show_state
 from recommendation_ui import recommendation_panel
 from review_ui import review_settings
+from sdqc import APP_MILESTONE, APP_VERSION
 from sdqc.models import InputError
 from sdqc.session import Session
 
@@ -84,7 +85,8 @@ def main() -> None:
     transport_mib = st.get_option("server.maxUploadSize")
     MultiPartParser.spool_max_size = (transport_mib + 1) * 1024 * 1024
     st.set_page_config(
-        page_title="SDQC · Scientific Data Quality Checker", layout="wide",
+        page_title=f"SDQC {APP_MILESTONE} · v{APP_VERSION} · Scientific Data Quality Checker",
+        layout="wide",
         menu_items={"About": "Scientific Data Quality Checker · Local scientific review"},
     )
     if "session" not in st.session_state:

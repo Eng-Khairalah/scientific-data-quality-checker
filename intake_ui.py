@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from sdqc import APP_MILESTONE, APP_VERSION
 from sdqc.models import MAX_BYTES, Dataset, InputError
 from sdqc.session import Session
 
@@ -55,7 +56,7 @@ def select_source(state: Session) -> bool:
         st.text(state.source.name)
         return True
 
-    st.caption("Synthetic data · M1 sample library")
+    st.caption(f"Synthetic samples · {APP_MILESTONE} · v{APP_VERSION}")
     selection = st.selectbox(
         "Choose a dataset", list(SAMPLES), key="sample", on_change=state.clear,
     )

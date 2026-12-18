@@ -32,6 +32,7 @@ def test_unselected_signal_is_disclosed_in_both_report_modes():
     for mode in ReportDetailLevel:
         state.configure_html(HtmlReportConfig(detail_level=mode))
         html = state.prepare_report().content.decode()
+        assert "Application M8 · Reporting 0.6.0" in html and "v0.8.1" in html
         assert NOTICE in html and "Signal · 2 of 3 non-missing values" in html
 
 

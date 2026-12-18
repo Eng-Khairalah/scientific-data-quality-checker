@@ -15,7 +15,7 @@ import json
 from pathlib import PurePosixPath, PureWindowsPath
 import re
 
-from . import APP_MILESTONE
+from . import APP_MILESTONE, APP_VERSION
 from .models import (
     DELIMITERS, ENGINE_VERSION, AnalysisResult, InputError,
     OutlierCriterionResult, RowResult, Status,
@@ -537,7 +537,7 @@ def _header(parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig,
         '<header class="report-header">',
         '<div class="brand-row">',
         f'<div class="brand-mark">{brand_svg()}'
-        '<div><div class="brand-text">SDQC · Scientific Data Quality Checker</div>'
+        f'<div><div class="brand-text">SDQC · Scientific Data Quality Checker · v{_esc(APP_VERSION)}</div>'
         "<h1>Scientific Data Quality Report</h1></div></div>"
         f'<span class="badge badge-format">Application {_esc(APP_MILESTONE)}'
         f' · Reporting {_esc(REPORTING_VERSION)}</span>',
@@ -1146,7 +1146,7 @@ def generate_html_report(
     rec_version = recommendations.version if recommendations is not None else None
     rec_fp = recommendations.config.fingerprint if recommendations is not None else None
     identity_payload = (
-        REPORTING_VERSION,
+        APP_MILESTONE, APP_VERSION, REPORTING_VERSION,
         analysis.engine_version,
         analysis.dataset_fingerprint,
         analysis.config_fingerprint,
