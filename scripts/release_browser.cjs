@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const dir = 'tmp/m7-qa/'
 const port = process.env.SDQC_QA_PORT || '8501'
-assert(['8501', '8502'].includes(port))
+assert(/^\d{1,5}$/.test(port) && Number(port) >= 1024 && Number(port) <= 65535)
 const url = 'http://127.0.0.1:' + port + '/'
 const expectedMilestone = 'M8'
 const sizes = [1920, 1440, 1024, 768, 390, 360]
@@ -210,6 +210,34 @@ async function keyboard(s) {
   console.log('Keyboard navigation verified')
 }
 
+async function reference(browser) {
+  const s = await session(browser)
+  try {
+    await s.settings()
+    await s.page.getByText(/Mixed columns outside numeric checks/).first().waitFor()
+    await s.click(s.txt('Use SRS example settings'))
+    await s.page.getByText(/Signal · Numeric · 0 to 100 inclusive/).first().waitFor()
+    await s.click(s.role('button', 'Run Analysis'))
+    await s.fig.waitFor()
+    await s.page.locator('.js-plotly-plot:visible').nth(1).waitFor()
+    await s.check('Valid 1', 'Missing 1', 'Invalid 1', 'Needs review 1')
+    await s.top()
+    await s.shot('reference-overview')
+    await s.reports()
+    await s.prepare()
+    await s.both('reference')
+    const offline = await browser.newContext({offline: true})
+    const page = await offline.newPage()
+    await page.goto(pathToFileURL(dir + 'reference.html').href)
+    const text = await page.locator('body').innerText()
+    for (const term of ['Application ' + expectedMilestone, 'Error', 'INVALID', '420',
+      'NEEDS_REVIEW', '222.05', '24.1']) assert(text.includes(term), term)
+    await offline.close()
+  } finally {
+    await s.close()
+  }
+}
+
 async function environment(browser) {
   const s = await session(browser)
   const {page, click, nav, settings, txt, button, check, fig, select, notes, reports, available} = s
@@ -405,7 +433,7 @@ async function main() {
     args: ['--disable-background-networking']})
   try {
     console.log('Chrome', browser.version(), 'axe', axe.version)
-    for (const item of [environment, physics, isolation, offline]) {
+    for (const item of [reference, environment, physics, isolation, offline]) {
       if (process.argv.length < 3 || process.argv.includes(item.name)) await item(browser)
     }
   } finally {
