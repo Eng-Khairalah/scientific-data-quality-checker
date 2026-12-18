@@ -60,6 +60,13 @@ class ColumnSetting:
     rule: Rule | None  # None means this column is not a measurement.
 
 
+def _consistent_table(data: Dataset) -> bool:
+    headers = data.headers
+    return (all(isinstance(h, str) and h.strip() for h in headers)
+            and len(set(headers)) == len(headers)
+            and all(isinstance(r, tuple) and len(r) == len(headers) for r in data.rows))
+
+
 @dataclass(frozen=True, slots=True)
 class AnalysisConfig:
     source_fingerprint: str
@@ -71,21 +78,33 @@ class AnalysisConfig:
 
     def validate_for(self, data: Dataset, profiles: tuple[ColumnProfile, ...] = ()) -> None:
         """Guard the analysis boundary, including callers bypassing build_config."""
+        self._check_dataset(data)
+        self._check_binding(data)
+        self._check_roles(data)
+        for column in self.columns:
+            self._check_column(column)
+        self._check_profiles(data, profiles)
+
+    @staticmethod
+    def _check_dataset(data: Dataset) -> None:
         if not data.rows:
             raise InputError("No observations. Choose a CSV with data records.")
+        error = "Invalid dataset structure or identity. Reload the CSV."
         if (not isinstance(data.rows, tuple) or not isinstance(data.headers, tuple)
                 or not 1 <= len(data.headers) <= MAX_COLUMNS or len(data.rows) > MAX_RECORDS
-                or data.delimiter not in DELIMITERS or data.encoding not in ("utf-8", "utf-8-sig")
-                or any(not isinstance(h, str) or not h.strip() for h in data.headers)
-                or len(set(data.headers)) != len(data.headers)
-                or any(not isinstance(r, tuple) or len(r) != len(data.headers) for r in data.rows)
-                or sha256(data.source.raw).hexdigest() != data.fingerprint):
-            raise InputError("Invalid dataset structure or identity. Reload the CSV.")
+                or data.delimiter not in DELIMITERS or data.encoding not in ("utf-8", "utf-8-sig")):
+            raise InputError(error)
+        if not _consistent_table(data) or sha256(data.source.raw).hexdigest() != data.fingerprint:
+            raise InputError(error)
+
+    def _check_binding(self, data: Dataset) -> None:
         if (self.source_fingerprint != data.fingerprint or self.encoding != data.encoding
                 or self.delimiter != data.delimiter or not isinstance(self.columns, tuple)
                 or not all(isinstance(c, ColumnSetting) for c in self.columns)
                 or tuple(c.name for c in self.columns) != data.headers):
             raise InputError("Settings do not match this dataset. Review the current file.")
+
+    def _check_roles(self, data: Dataset) -> None:
         if (not isinstance(self.required, tuple)
                 or any(name not in data.headers for name in self.required)
                 or self.required != tuple(sorted(set(self.required)))):
@@ -95,29 +114,35 @@ class AnalysisConfig:
             for c in self.columns
         ):
             raise InputError("Select a numeric or date/time axis from this dataset.")
-        for c in self.columns:
-            if not isinstance(c.kind, ColumnType) or not isinstance(c.options, ReadingOptions):
-                raise InputError("Review column types and interpretation settings.")
-            if c.options.column is not None and c.options.column != c.name:
-                raise InputError("Check the column assignment of the missing markers.")
-            if (not isinstance(c.options.markers, frozenset)
-                    or not all(isinstance(m, str) for m in c.options.markers)
-                    or replace(c.options) != c.options
-                    or c.options.decimal != self.columns[0].options.decimal):
-                raise InputError("Review markers and use one decimal separator.")
-            if c.rule is not None:
-                if c.kind != ColumnType.NUMERIC or not isinstance(c.rule, Rule):
-                    raise InputError("Choose one rule per approved numeric measurement.")
-                replace(c.rule)  # Repeat constructor validation before any calculations.
-        if not isinstance(profiles, tuple) or (profiles and (
-            len(profiles) != len(self.columns) or any(
-                not isinstance(p, ColumnProfile) or p.name != c.name or p.options != c.options
-                or p.total != len(data.rows) or p.source_fingerprint != data.fingerprint
-                or p.delimiter != data.delimiter
-                for p, c in zip(profiles, self.columns)
-            )
-        )):
-            raise InputError("Refresh the column profiles for these settings.")
+
+    def _check_column(self, c: ColumnSetting) -> None:
+        if not isinstance(c.kind, ColumnType) or not isinstance(c.options, ReadingOptions):
+            raise InputError("Review column types and interpretation settings.")
+        if c.options.column is not None and c.options.column != c.name:
+            raise InputError("Check the column assignment of the missing markers.")
+        if (not isinstance(c.options.markers, frozenset)
+                or not all(isinstance(m, str) for m in c.options.markers)
+                or replace(c.options) != c.options
+                or c.options.decimal != self.columns[0].options.decimal):
+            raise InputError("Review markers and use one decimal separator.")
+        if c.rule is not None:
+            if c.kind != ColumnType.NUMERIC or not isinstance(c.rule, Rule):
+                raise InputError("Choose one rule per approved numeric measurement.")
+            replace(c.rule)  # Repeat constructor validation before any calculations.
+
+    def _check_profiles(self, data: Dataset, profiles: tuple[ColumnProfile, ...]) -> None:
+        error = "Refresh the column profiles for these settings."
+        if not isinstance(profiles, tuple):
+            raise InputError(error)
+        if not profiles:
+            return
+        if len(profiles) != len(self.columns):
+            raise InputError(error)
+        for p, c in zip(profiles, self.columns):
+            if (not isinstance(p, ColumnProfile) or p.name != c.name or p.options != c.options
+                    or p.total != len(data.rows) or p.source_fingerprint != data.fingerprint
+                    or p.delimiter != data.delimiter):
+                raise InputError(error)
 
     @property
     def measurements(self) -> tuple[str, ...]:
