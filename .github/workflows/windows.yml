@@ -48,3 +48,28 @@ jobs:
           path: tmp/m7-qa/reference-overview.png
           if-no-files-found: error
           retention-days: 7
+
+  release-081:
+    name: Publish verified v0.8.1
+    needs: windows
+    if: >-
+      success() &&
+      github.repository == 'Eng-Khairalah/scientific-data-quality-checker' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'chore(release): publish v0.8.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Release the tested commit without overwriting an existing tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v0.8.1" --jq 'length')" = 0
+          gh release create v0.8.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Scientific Data Quality Checker v0.8.1" \
+            --notes "M8 for Windows. Extract the full source and run START_SDQC.cmd with 64-bit Python 3.11. For the four-record example, enable Use SRS example settings in Settings. The app and HTML reports now warn about mixed columns excluded from numeric checks. This release preserves original cells and keeps recommendations separate."
