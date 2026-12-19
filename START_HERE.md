@@ -4,7 +4,9 @@ SDQC is a local, read-only CSV review application for Windows. Use synthetic dat
 
 ## First run on Windows
 
-Extract the source ZIP in full. With 64-bit Python 3.11 installed, open [START_SDQC.cmd](START_SDQC.cmd) in the directory containing [app.py](app.py). The launcher uses a local .venv and an unused loopback port. Keep the terminal open. Confirm **M8** in the sidebar and **v0.8.1** in the browser title. If you see an earlier version, use the new address printed by the launcher. Save downloads before closing a session.
+Extract the **updated** ZIP in full and double-click [START_SDQC.cmd](START_SDQC.cmd) beside [app.py](app.py). Keep the terminal open. SDQC reuses a compatible local environment or finds 64-bit Python 3.11 and creates one. The first run may need internet access to install packages. If Python is not found, follow the [interpreter path instructions](README.md#python-discovery-and-troubleshooting). You can keep Python 3.9.
+
+Use the browser tab opened by the launcher. It prefers [localhost on port 8501](http://localhost:8501/) and prints the exact loopback address. If 8501 is busy, follow the new address. To choose a port, run `.\START_SDQC.cmd --port 8510` in PowerShell. To revisit a running server, open its printed URL. Starting the launcher again creates a separate instance. Check the browser title for **SDQC M8 · v0.8.1**. The original GitHub tag has the same version but an earlier launcher.
 
 The first dataset is the [SRS reference example](README.md#four-record-reference-example). Open **Settings**, enable **Use SRS example settings** and select **Run Analysis**. The expected sequence is VALID, MISSING, INVALID, NEEDS_REVIEW. The source text Error stays intact. For a report, generate recommendations if desired, then choose **Reports & Export → Prepare HTML report → Download HTML report**.
 

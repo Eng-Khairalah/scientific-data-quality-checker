@@ -8,9 +8,29 @@ Run SDQC on a trusted local computer. Processing stays in the local Streamlit se
 
 ## Windows quick start
 
-**M8 · v0.8.1** — Extract the entire source archive to a new folder and double-click [START_SDQC.cmd](START_SDQC.cmd). With 64-bit Python 3.11 installed, it creates a local environment if necessary, installs missing locked packages, checks the environment and opens a fresh loopback port. The first install needs access to the packages. The launcher leaves existing Streamlit processes alone.
+**M8 · v0.8.1** · Use the complete, updated source folder. Double-click [START_SDQC.cmd](START_SDQC.cmd) and keep its terminal open. Allow time for the first installation. The browser opens automatically once the launcher checks the server and verifies its Windows process. Look for **SDQC M8 · v0.8.1** in the browser title.
 
-If a tab or an exported file says **M6**, check the new browser tab for **SDQC M8 · v0.8.1**. An older tab can still point to another running installation. Start from this copy, review the settings and prepare a fresh HTML report. Existing HTML files are static. Save downloads before closing a server with Ctrl+C.
+- **Start a server** by running the launcher once. It prefers port **8501** on this computer only. If a port is unavailable, it tries the next port in order, up to 19 more. It prints the actual port and URL and leaves existing sessions alone. If the browser does not open, copy that URL.
+- **Return to a running server** by visiting its printed address. On port 8501, [localhost](http://localhost:8501/) normally reaches [127.0.0.1](http://127.0.0.1:8501/). Prefer the exact numeric address from the terminal, especially with multiple installations. Opening a URL does not start the server. A new tab can create a new session.
+- **Choose a preferred port** from PowerShell with `.\START_SDQC.cmd --port 8510` (1024–65535). If the printed port differs, use the printed one. Save your downloads before stopping your server with **Ctrl+C** in its own terminal.
+- **Check the copy.** The original [v0.8.1 tag](https://github.com/Eng-Khairalah/scientific-data-quality-checker/releases/tag/v0.8.1) predates these launcher corrections. The application version is unchanged. Use the delivered archive or updated main and compare the commit in the delivery manifest. Earlier tabs and saved HTML reports can still show old labels. Regenerate reports in the new session.
+
+### Python discovery and troubleshooting
+
+The launcher reuses the project's compatible `.venv`. For a new environment it accepts an explicit interpreter or tries the Windows launcher, active Conda environment, Python executables on PATH outside WindowsApps and environments listed in your user Conda registry. It checks for **64-bit Python 3.11** before creating `.venv`. It installs from the [Windows lock](requirements-win-py311.lock) when versions are missing or different and runs `pip check`. The first install needs access to those packages. It does not install a system interpreter.
+
+If `py -0p` lists only 3.9, another Python can still be available. In a new extracted folder, open PowerShell and use a trusted 3.11 interpreter. Enter its full path without surrounding quotes. An explicit path takes precedence over automatic discovery when creating an environment.
+
+```powershell
+$env:SDQC_PYTHON = Read-Host 'Full path to 64-bit Python 3.11 python.exe'
+& $env:SDQC_PYTHON --version
+.\START_SDQC.cmd
+```
+
+- **No compatible interpreter.** Check the path or install 64-bit Python 3.11 with venv and pip support through a trusted installer. Other Python versions can stay installed.
+- **Existing environment incomplete or incompatible.** Keep it intact. Extract the project to a new writable directory and try again. Do not copy a virtual environment between folders.
+- **Creation or package check failed.** Check available disk space, write access, pip and access to the pinned packages. Use the manual steps below to isolate the failing command.
+- **Port ownership could not be confirmed.** The launcher stops its own new process. Check that Windows PowerShell can query local TCP listeners and processes, then retry with another port. Never end an unidentified server.
 
 ### Manual setup
 
@@ -58,7 +78,7 @@ Choose **SRS reference example** or upload the [same CSV](data/samples/srs_refer
 
 The [worked example](docs/SRS.md#7-data-model-and-worked-example) uses **Signal** as the only measurement, **Time** as the axis and **Temperature** as context. Its inclusive bounds are 0 to 100. The two finite readings average 222.05. The only unflagged reading is 24.1. The CSV keeps every original cell.
 
-Without the switch, only two of three non-missing Signal values convert to numbers (66.67%). That falls below the 80% suggestion threshold. Unselected columns receive missing-value checks only. The app and both report modes flag mixed columns that were omitted from numeric checks. For other datasets, use **Override column types → Numeric**, then select the column in **Measurement columns**. Choose limits only with evidence. Automatic IQR needs eight finite readings and a positive spread. A valid status covers the rules actually applied.
+Without the switch, only two of three non-missing Signal values convert to numbers (66.67%). That falls below the 80% suggestion threshold. Unselected columns receive missing-value checks only. **Settings**, **Overview**, **Quality Issues**, **Reports & Export** and both HTML report modes flag mixed columns omitted from numeric checks. For other datasets, use **Override column types → Numeric**, then select the column in **Measurement columns**. Choose limits only with evidence. Automatic IQR needs eight finite readings and a positive spread. A valid status covers the rules actually applied.
 
 ![SDQC M8 overview of the four reference records showing one valid row and one of each issue type](docs/screenshots/m8/reference-overview.png)
 
@@ -135,7 +155,7 @@ After **Run Analysis**, open **Reports & Export**. Each file is prepared on dema
 - **Prepare CSV** includes every original field in order, then `quality_status` and `quality_reasons`. `quality_status` gives the primary status per record. `quality_reasons` lists every issue in source column order. The interface discloses the actual names if a case-insensitive collision requires a suffix such as `_2`. Each logical record retains all its issue reasons. Estimates and formatting alternatives stay out. The default output uses the source delimiter, UTF-8 without a BOM, double quotes when needed and CRLF record endings. CSV options allow a comma, semicolon or tab and an optional UTF-8 BOM. Quoting and the serialized file hash can change while the original logical values remain identical.
 - **Excel safety.** Spreadsheets may execute formula-like text even when quoted. SDQC warns about common triggers and leaves the cells untouched. Avoid opening untrusted CSV files directly. Use a text import wizard and set every column to Text. Keep this precaution even when the detector reports zero triggers.
 - **Prepare HTML report** includes analysis and generation times, identities, settings, applied rules, results, limitations and a separate recommendation section. Generate recommendations first if desired. Detailed mode includes an original preview of up to ten records by eight columns and the first 500 entries in each detail table by default. Choose up to 5,000 per table. Summary omits individual entries and the preview. Both modes can include charts and identifying information. Neither mode anonymizes the data.
-- **Report options** configure static charts independently of the on-screen views. Trends and optional distributions share a consecutive window of up to 500 records. Choose one approved measurement or the first six. Chart captions indicate coverage. Report statistics cover all records. Open the downloaded HTML offline and use the browser's **Print → Save as PDF** for a PDF copy.
+- **Report options** configure static charts independently of the on-screen views. Trends and optional distributions share a consecutive window of up to 500 records. Choose one approved measurement or the first six. Chart captions indicate coverage. An unavailable trend identifies the selected window and explains why no figure is shown. Report statistics cover all records. Open the downloaded HTML offline and use the browser's **Print → Save as PDF** for a PDF copy.
 - Changing file or scientific settings retires both downloads. A recommendation change retires HTML only. Changing an export option retires its corresponding file. Prepare again after changes. No partial file is offered if the 128 MiB per-output memory guard is reached. Try a smaller report or a smaller input. Keep the original CSV as the source of record.
 
 ## Synthetic samples
@@ -153,7 +173,7 @@ See the [fixture guide](data/samples/README.md) for measurement roles, settings 
 
 ## Architecture
 
-[app.py](app.py) coordinates the Streamlit panels. One [Session](sdqc/session.py) per browser session owns the source, configuration and currently accepted output objects. The domain modules can run directly in Python without Streamlit.
+[START_SDQC.cmd](START_SDQC.cmd) handles interpreter discovery. The [local launcher](scripts/start_local.py) checks package versions, selects the port and owns the Streamlit process. [app.py](app.py) coordinates the Streamlit panels. One [Session](sdqc/session.py) per browser session owns the source, configuration and currently accepted output objects. The domain modules can run directly in Python without Streamlit.
 
 1. [CSV intake](sdqc/loader.py) checks structure before conversion and retains the original bytes and ordered text fields. [Profiling](sdqc/profiler.py) proposes types. [Configuration](sdqc/config.py) records researcher overrides, markers, roles and limits.
 2. [Analysis](sdqc/analyzer.py) combines [cell checks](sdqc/validator.py), [outlier criteria](sdqc/outliers.py) and [statistics](sdqc/statistics.py) into one immutable [analysis result](sdqc/models.py). The tables and [Plotly views](sdqc/visualization.py) read that result.
@@ -161,7 +181,7 @@ See the [fixture guide](data/samples/README.md) for measurement roles, settings 
 
 ## Verify the application
 
-The [Windows workflow](.github/workflows/windows.yml) runs on main pushes and pull requests. It checks the locked environment, the full pytest suite, both served endpoints, the SRS workflow in Chrome and the exported files. Only the synthetic overview is retained as a workflow artifact. No research files are needed.
+The read-only [Windows workflow](.github/workflows/windows.yml) runs on main pushes and pull requests. It checks the locked environment, the full pytest suite, both served endpoints, the SRS workflow in Chrome, exported files and offline A4 printing. Only the synthetic overview is retained as a workflow artifact. No research files are needed.
 
 To reproduce locally in PowerShell, start in the project directory after the manual setup. The browser check additionally needs Node.js, npm and Chrome. Omit the npm commands and the `--browser` flag to run only the Python checks.
 
