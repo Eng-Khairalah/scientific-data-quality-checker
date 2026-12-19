@@ -31,15 +31,28 @@ def mismatches() -> list[str]:
 def check_environment(install: bool) -> None:
     if sys.version_info[:2] != (3, 11) or sys.maxsize <= 2**32:
         raise SystemExit("Use 64-bit Python 3.11. See README.md for the interpreter-path option.")
-    if install and Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
-        raise SystemExit("Installation requires this project's .venv.")
-    if install and mismatches():
-        subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt",
-                        "-c", "requirements-win-py311.lock"], check=True, cwd=ROOT)
+    local = ROOT / ".venv"
+    if install and (sys.prefix == sys.base_prefix or Path(sys.prefix).resolve() != local
+                    or not (local / "pyvenv.cfg").is_file()):
+        raise SystemExit("Installation requires this project's own .venv. Extract to a fresh folder.")
     missing = mismatches()
+    if install and missing:
+        print("Installing locked dependencies in .venv ...", flush=True)
+        _pip("install", "-r", "requirements-win-py311.lock")
+        missing = mismatches()
     if missing:
         raise SystemExit("Install the locked versions of " + ", ".join(missing))
-    subprocess.run([sys.executable, "-m", "pip", "check"], check=True, cwd=ROOT)
+    _pip("check")
+
+
+def _pip(*args: str) -> None:
+    try:
+        subprocess.run([sys.executable, "-I", "-m", "pip", "--isolated", *args],
+                       check=True, cwd=ROOT)
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(
+            f"Dependency {args[0]} failed. Check package access and the .venv setup in README.md."
+        ) from error
 
 
 def free_port() -> int:
