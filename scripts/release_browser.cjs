@@ -1,4 +1,4 @@
-// M7 local release checks. Synthetic fixtures only. See docs/TEST_REPORT.md.
+// Local release checks. Synthetic fixtures only. See docs/TEST_REPORT.md.
 const { chromium } = require('playwright-core')
 const axe = require('axe-core')
 const assert = require('node:assert/strict')
@@ -9,6 +9,7 @@ const port = process.env.SDQC_QA_PORT || '8501'
 assert(/^\d{1,5}$/.test(port) && Number(port) >= 1024 && Number(port) <= 65535)
 const url = 'http://127.0.0.1:' + port + '/'
 const expectedMilestone = 'M8'
+const expectedVersion = '0.8.1'
 const sizes = [1920, 1440, 1024, 768, 390, 360]
 const traffic = new Map()
 const external = new Set()
@@ -145,6 +146,7 @@ async function session(browser) {
   await page.goto(url)
   await txt('Choose a dataset').waitFor()
   assert.equal(await page.locator('.sdqc-brand small').innerText(), expectedMilestone)
+  assert((await page.title()).startsWith('SDQC ' + expectedMilestone + ' · v' + expectedVersion + ' ·'))
   console.log('Startup (ms)', Date.now() - t)
   await sleep(600)
   return {page, click, role, select, nav, txt, button, shot, check, top, sleep, reports, settings,
@@ -226,13 +228,7 @@ async function reference(browser) {
     await s.reports()
     await s.prepare()
     await s.both('reference')
-    const offline = await browser.newContext({offline: true})
-    const page = await offline.newPage()
-    await page.goto(pathToFileURL(dir + 'reference.html').href)
-    const text = await page.locator('body').innerText()
-    for (const term of ['Application ' + expectedMilestone, 'Error', 'INVALID', '420',
-      'NEEDS_REVIEW', '222.05', '24.1']) assert(text.includes(term), term)
-    await offline.close()
+    await offline(browser, ['reference'])
   } finally {
     await s.close()
   }
@@ -386,8 +382,8 @@ async function isolation(browser) {
   }
 }
 
-async function offline(browser) {
-  for (const name of ['environment', 'physics', 'edge']) {
+async function offline(browser, names = ['environment', 'physics', 'edge']) {
+  for (const name of names) {
     const context = await browser.newContext({viewport: {width: 1280, height: 980}, offline: true})
     const p = await context.newPage()
     const file = pathToFileURL(dir + name + '.html').href
@@ -406,6 +402,12 @@ async function offline(browser) {
       body: document.body.innerText
     }))
     assert(!report.active && !report.changed)
+    assert.equal((await p.locator('.report-header .brand-text').textContent()).trim(),
+      'SDQC · Scientific Data Quality Checker · v' + expectedVersion)
+    if (name === 'reference') {
+      for (const term of ['Application ' + expectedMilestone, 'Error', 'INVALID', '420',
+        'NEEDS_REVIEW', '222.05', '24.1']) assert(report.body.includes(term), term)
+    }
     if (name === 'environment') {
       for (const term of ['15.375', '13.0', '6.5', '20.5', 'Estimated — Not an observed measurement',
         'Records 1–10', '8 finite', '2 gaps', 'Source time']) assert(report.body.includes(term), term)
