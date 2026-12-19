@@ -277,3 +277,19 @@ def test_first_column_override_does_not_change_file_defaults_or_coverage():
     defaults = report.split("File missing markers")[1].split("Approved axis")[0]
     assert "NULL" in defaults and "none" not in defaults
     assert "none" in report and "column override" in report
+
+
+@pytest.mark.parametrize("readings, finite, message", [
+    ("1;\n2;Error", 0, "No finite measurements in this range."),
+    ("1;1e108\n2;1", 2, "too extreme or close for reliable plotting."),
+])
+def test_unavailable_trend_describes_selection_once_without_a_blank_axis(
+    observed, readings, finite, message,
+):
+    analysis = observed("x;y\n" + readings + "\n3;5")
+    report = generate_html_report(analysis, config=HtmlReportConfig(chart_last=2))
+    card = report.content.decode().split("Observed trend · y", 1)[1].split("</section>", 1)[0]
+    assert "Records 1–2 (2 selected of 3 total)" in card
+    assert f"{finite} finite readings" in card
+    assert "Axis:" not in card and "displayed" not in card
+    assert card.count(message) == 1

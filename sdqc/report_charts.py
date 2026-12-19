@@ -9,7 +9,7 @@ import numpy as np
 
 from .models import AnalysisResult, InputError
 from .visualization import (
-    INVALID, MISSING, REVIEW, VALID, WINDOW,
+    INVALID, MISSING, REVIEW, VALID,
     MeasurementPlot, _axis_name, distribution_plot, measurement_plot,
 )
 

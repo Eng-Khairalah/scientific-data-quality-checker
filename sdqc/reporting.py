@@ -825,8 +825,75 @@ def _statistics_and_criteria(parts: _Output, analysis: AnalysisResult) -> None:
     parts.append("</section>")
 
 
+def _measurement_charts(
+    parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig,
+) -> None:
+    m = analysis.metrics
+    if config.chart_first > m.total_rows or (config.chart_last or 1) > m.total_rows:
+        raise InputError("Choose a report chart range within this dataset.")
+    if config.chart_measurement is not None:
+        if config.chart_measurement not in m.measurements:
+            raise InputError("Selected report chart measurement is not an approved measurement.")
+        chart_targets = (config.chart_measurement,)
+    else:
+        chart_targets = m.measurements[:config.max_chart_measurements]
+    if len(m.measurements) > len(chart_targets) and config.chart_measurement is None:
+        parts.append(
+            f'<p class="muted">Showing trend charts for {len(chart_targets)} of '
+            f'{len(m.measurements)} measurements (bounded by report chart limit).</p>'
+        )
+    first = config.chart_first
+    last = config.chart_last if config.chart_last is not None else min(first + WINDOW - 1, m.total_rows)
+    for meas_name in chart_targets:
+        _chart_window(parts, analysis, config, meas_name, first, last)
+
+
+def _chart_window(
+    parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig,
+    meas_name: str, first: int, last: int,
+) -> None:
+    m = analysis.metrics
+    trend_svg, plot = render_measurement_trend_svg(
+        analysis,
+        meas_name,
+        approved_axis=config.chart_approved_axis,
+        first=first,
+        last=last,
+        source_time=config.chart_source_time,
+    )
+    count = plot.last - plot.first + 1
+    window_finite = count - plot.gaps
+    coverage = "displayed" if plot.figure is not None else "selected"
+    meta = (
+        f"Records {plot.first:,}–{plot.last:,} ({count:,} {coverage} of {m.total_rows:,} total) · "
+        f"{window_finite:,} finite readings · {plot.flagged:,} suspicious · {plot.gaps:,} gaps"
+    )
+    if plot.figure is not None:
+        meta += f" · Axis: {plot.axis}"
+        if plot.notice:
+            meta += f" · {plot.notice}"
+    parts.append(
+        f'<div class="chart-card"><div class="chart-title">Observed trend · {_esc(meas_name)}</div>'
+        f'<div class="chart-meta">{_esc(meta)}</div>{trend_svg}</div>'
+    )
+    if config.include_histogram:
+        hist_svg = render_distribution_svg(analysis, meas_name, "Histogram", plot.first, plot.last)
+        parts.append(
+            f'<div class="chart-card"><div class="chart-title">Histogram (selected window) · {_esc(meas_name)}</div>'
+            f'<div class="chart-meta">Sturges count bins. Describes records {plot.first:,}–{plot.last:,} of {m.total_rows:,} total. All {window_finite:,} finite readings, including flagged and unevaluated values. Gaps and estimates excluded.</div>'
+            f"{hist_svg}</div>"
+        )
+    if config.include_boxplot:
+        box_svg = render_distribution_svg(analysis, meas_name, "Box plot", plot.first, plot.last)
+        parts.append(
+            f'<div class="chart-card"><div class="chart-title">Box plot (selected window) · {_esc(meas_name)}</div>'
+            f'<div class="chart-meta">Descriptive quartiles with minimum and maximum whiskers (independent of scientific flags) for records {plot.first:,}–{plot.last:,} of {m.total_rows:,} total. All {window_finite:,} finite readings, including flagged and unevaluated values. Gaps and estimates excluded.</div>'
+            f"{box_svg}</div>"
+        )
+
+
 def _charts(parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig) -> None:
-    data, m = analysis.dataset, analysis.metrics
+    m = analysis.metrics
     parts.append('<section class="section"><h2>Scientific Visualizations</h2>')
     if not config.include_charts:
         parts.append("<p>Visualizations were omitted per the selected report configuration.</p>")
@@ -850,58 +917,7 @@ def _charts(parts: _Output, analysis: AnalysisResult, config: HtmlReportConfig) 
         parts.append("</div>")
 
         if m.measurements and m.total_rows > 0:
-            if config.chart_first > m.total_rows or (config.chart_last or 1) > m.total_rows:
-                raise InputError("Choose a report chart range within this dataset.")
-            if config.chart_measurement is not None:
-                if config.chart_measurement not in m.measurements:
-                    raise InputError("Selected report chart measurement is not an approved measurement.")
-                chart_targets = (config.chart_measurement,)
-            else:
-                chart_targets = m.measurements[:config.max_chart_measurements]
-            if len(m.measurements) > len(chart_targets) and config.chart_measurement is None:
-                parts.append(
-                    f'<p class="muted">Showing trend charts for {len(chart_targets)} of '
-                    f'{len(m.measurements)} measurements (bounded by report chart limit).</p>'
-                )
-            first = config.chart_first
-            last = config.chart_last if config.chart_last is not None else min(first + WINDOW - 1, m.total_rows)
-            for meas_name in chart_targets:
-                trend_svg, plot = render_measurement_trend_svg(
-                    analysis,
-                    meas_name,
-                    approved_axis=config.chart_approved_axis,
-                    first=first,
-                    last=last,
-                    source_time=config.chart_source_time,
-                )
-                series = analysis.columns[data.headers.index(meas_name)].series
-                window_finite = sum(v is not None for v in series.values[plot.first - 1:plot.last])
-                displayed_count = plot.last - plot.first + 1
-                meta = (
-                    f"Records {plot.first:,}–{plot.last:,} ({displayed_count:,} displayed of {m.total_rows:,} total) · "
-                    f"{window_finite:,} finite readings · {plot.flagged:,} suspicious · {plot.gaps:,} gaps · "
-                    f"Axis: {plot.axis}"
-                )
-                if plot.notice:
-                    meta += f" · {plot.notice}"
-                parts.append(
-                    f'<div class="chart-card"><div class="chart-title">Observed trend · {_esc(meas_name)}</div>'
-                    f'<div class="chart-meta">{_esc(meta)}</div>{trend_svg}</div>'
-                )
-                if config.include_histogram:
-                    hist_svg = render_distribution_svg(analysis, meas_name, "Histogram", plot.first, plot.last)
-                    parts.append(
-                        f'<div class="chart-card"><div class="chart-title">Histogram (selected window) · {_esc(meas_name)}</div>'
-                        f'<div class="chart-meta">Sturges count bins. Describes records {plot.first:,}–{plot.last:,} of {m.total_rows:,} total. All {window_finite:,} finite readings, including flagged and unevaluated values. Gaps and estimates excluded.</div>'
-                        f"{hist_svg}</div>"
-                    )
-                if config.include_boxplot:
-                    box_svg = render_distribution_svg(analysis, meas_name, "Box plot", plot.first, plot.last)
-                    parts.append(
-                        f'<div class="chart-card"><div class="chart-title">Box plot (selected window) · {_esc(meas_name)}</div>'
-                        f'<div class="chart-meta">Descriptive quartiles with minimum and maximum whiskers (independent of scientific flags) for records {plot.first:,}–{plot.last:,} of {m.total_rows:,} total. All {window_finite:,} finite readings, including flagged and unevaluated values. Gaps and estimates excluded.</div>'
-                        f"{box_svg}</div>"
-                    )
+            _measurement_charts(parts, analysis, config)
     parts.append("</section>")
 
 
