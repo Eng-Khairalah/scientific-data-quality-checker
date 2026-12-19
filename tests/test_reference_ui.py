@@ -31,3 +31,19 @@ def test_upload_named_like_the_reference_does_not_receive_example_bounds():
     )).run()
     assert not app.exception and not app.toggle
     assert app.session_state.session.config.measurements == ()
+
+
+def test_mixed_measurement_scope_follows_the_issues_and_download_views():
+    app = visit(start(), "Settings")
+    app.button[0].click().run()
+    for excluded in (True, False):
+        for name in ("Issues", "Reports"):
+            visit(app, name)
+            tab = next(t for t in app.tabs if t.label == name)
+            warnings = [w.value for w in tab.warning if "Mixed columns outside" in w.value]
+            assert len(warnings) == int(excluded)
+            assert any("Signal · 2 of 3" in t.value for t in tab.text) == excluded
+        if excluded:
+            visit(app, "Settings")
+            app.toggle[0].set_value(True).run()
+            app.button[0].click().run()

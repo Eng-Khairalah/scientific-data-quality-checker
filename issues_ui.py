@@ -5,6 +5,7 @@ from itertools import islice
 
 import streamlit as st
 
+from scope_ui import show_exclusions
 from table_ui import result_table
 
 from chart_ui import criterion_range
@@ -87,6 +88,8 @@ def _cell(i: QualityIssue):
 
 def issues_panel(result: AnalysisResult, *, visible: bool, revision: int) -> None:
     st.header("Quality Issues")
+    if visible:
+        show_exclusions(result.profiles, result.metrics.measurements)
     prefix = f"review-{revision}-"
     filters = _controls(result, prefix) if visible else Filters()
     if filters is None:

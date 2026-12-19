@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import streamlit as st
 
+from scope_ui import show_exclusions
 from sdqc.models import InputError
 from sdqc.profiler import ColumnType
 from sdqc.reporting import (
@@ -161,6 +162,7 @@ def export_panel(state: Session) -> None:
         else:
             st.info("Choose a CSV with observations in Upload & Preview to begin.")
         return
+    show_exclusions(result.profiles, result.metrics.measurements)
     st.text(f"{result.dataset.source.name} · {result.metrics.total_rows:,} records · "
             f"{result.metrics.affected_rows:,} affected · {result.metrics.total_issues:,} cell issues")
     st.caption("Prepared in this local session. Downloads may contain sensitive data. "
