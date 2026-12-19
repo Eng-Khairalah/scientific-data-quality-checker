@@ -29,6 +29,7 @@ def reference_browser() -> None:
     port = start_local.free_port()
     process = start_local.serve(port)
     try:
+        start_local.verify_listener(process, port)
         env = dict(os.environ, SDQC_QA_PORT=str(port))
         subprocess.run(["node", "scripts/release_browser.cjs", "reference"], env=env, check=True)
     finally:
