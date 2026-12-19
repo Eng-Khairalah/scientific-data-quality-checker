@@ -1,5 +1,13 @@
 # SDQC implementation status
 
+## Post-delivery audit · 19 December 2026
+
+Use the [updated Windows launcher](../README.md#windows-quick-start) from current main or the local delivery archive. The original [v0.8.1 release](https://github.com/Eng-Khairalah/scientific-data-quality-checker/releases/tag/v0.8.1) still points to `eae3429`. It predates these corrections. The milestone remains M8 and the application version remains 0.8.1. Use the commit ID to distinguish the two builds.
+
+The [audit evidence](TEST_REPORT.md#post-delivery-verification) records the 499-test baseline, 511 passing tests after correction, real browser downloads, independent scientific checks and measured performance. See [decisions D36–D38](DECISIONS.md#post-delivery-decisions--19-december-2026) and the [verification matrix](TRACEABILITY.md). The [nine delivery items](#srs-111-delivery-checklist) still apply. The final package adds the launcher and three synthetic CSV/HTML pairs under `examples/`, including the reference example. The external handoff records the final commit, package hash and startup check from a separate extraction.
+
+The [Windows workflow](../.github/workflows/windows.yml) retains verification with read access. The one-time release job was retired. No new release, tag, license or deployment is included. Keep archives, generated examples and diagnostics outside Git.
+
 ## M8.1 · 18 December 2026 · Windows build 0.8.1
 
 The [quick start](../README.md#windows-quick-start) launches a fresh copy on a free loopback port. The [worked example](../README.md#four-record-reference-example) explains the opt-in settings and the warning when a mixed column is not selected. Existing HTML files remain static. Application build 0.8.1 is separate from the M8 milestone and reporting engine 0.6.0.

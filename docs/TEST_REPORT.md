@@ -1,5 +1,45 @@
 # SDQC test report
 
+## Post-delivery verification
+
+19 December 2026 · Windows · synthetic data only. See [setup and recovery](../README.md#windows-quick-start) and [engineering decisions](DECISIONS.md#post-delivery-decisions--19-december-2026).
+
+### Source and scope
+
+The clean local main at M8 `4d99625` was nine commits behind. A fast-forward to `eae3429` brought in 11 new and 20 changed files. The GitHub source ZIP for [v0.8.1](https://github.com/Eng-Khairalah/scientific-data-quality-checker/releases/tag/v0.8.1) matched all 171 tagged blobs. The [release workflow](https://github.com/Eng-Khairalah/scientific-data-quality-checker/actions/runs/50369631928) passed 499 tests in 19.06 s and the Chrome reference check before publishing that commit. The release has no custom binary asset. No separate launcher patch archive was used.
+
+The actual local baseline passed **499 tests in 43.55 s**. After the corrections, `.\.venv\Scripts\python.exe -B -m pytest -q -ra` passed **511 tests in 66.98 s**, with no failures or skips. Python 3.11.17, all 40 locked versions and pip consistency were verified. New tests include real Windows virtual environment creation, so the suite durations include different work. Analysis 0.3.1, recommendations 0.4.0, reporting 0.6.0 and application 0.8.1 remain distinct. No scientific engine, existing test expectation, sample input, dependency lock or SRS change was required. The [read-only workflow](https://github.com/Eng-Khairalah/scientific-data-quality-checker/actions/runs/50419188651) at `e80d3b9` also passed 511 tests, opened and printed the reference report, and verified all four records on port 8501.
+
+### Windows operation
+
+- Reproduced the original CMD failure in an extracted copy. The launcher registered only Python 3.9 and the PATH entry was a WindowsApps alias. The existing project environment used a separate Conda Python 3.11.17. The corrected CMD discovered it without a personal path, created a new environment in a directory with spaces and reused the original project environment for a separate startup.
+- The [bootstrap tests](../tests/test_bootstrap.py) exercise an explicit path and preservation of an incomplete environment. A separate Windows process with a restricted search path and isolated profile also rejected 3.9 without creating an environment. This simulated missing discovery on a host that still had 3.11 installed.
+- Two existing Streamlit processes from the project occupied 8501 and 8502. Both were preserved. The corrected launcher started 8503, printed the actual port, opened a browser automatically and served both endpoints. The visible browser title matched. A real temporary Windows listener accepted the correct owner check and rejected a foreign PID. Unit tests simulate the fallback sequence, probe timeout and browser refusal. The [Windows runner](https://github.com/Eng-Khairalah/scientific-data-quality-checker/actions/runs/50418130958) used 8501 successfully with the same startup helper. It was not necessary to terminate a local session to free that port.
+
+### Scientific and browser checks
+
+Chrome 159.0.8154.59, Playwright Core 1.66.0 and axe-core 4.11.1 exercised the actual server. Run [the browser script](../scripts/release_browser.cjs) with no scenario arguments for the full pass. Set `SDQC_QA_PORT` to the verified launcher's port. Use a disposable copy because the browser checks write synthetic outputs under `tmp/m7-qa`. Then run [the independent reader](../scripts/check_downloads.py). The shorter workflow in the [README](../README.md#verify-the-application) covers the reference path.
+
+- The four-record Signal check preserved Error and returned VALID, MISSING, INVALID, NEEDS_REVIEW. Means were 222.05 and 24.1. The 2/3 conversion ratio correctly requires approval. Before the change only Settings and Overview warned about omitted mixed measurements in the live UI. Repeating the test in Chrome confirmed that Issues and Reports now disclose the same scope and the notice clears when Signal is approved.
+- The environmental workflow showed seven valid and three affected records, limits 6.5–20.5 and means 15.375 and 13.0. The two optional median estimates were 13. Interpolation gave 12.5 for the gap at record 4 and abstained for the invalid text at 6. Record 10 retained its source-review note. Physics retained eight valid records including zero, with means 7 and 1.75.
+- A separate two-measurement check used 11 records including zero, negative readings, infinities, text, missing markers and inclusive endpoints. Independent quartiles, bounds, means, row priorities and column totals matched. Ten issues affected eight records. Three optional medians left the source, statistics and annotated CSV unchanged.
+- Independent readers confirmed that real downloads preserved original field order, statuses and reasons across 31 records in four fixtures. Offline reference, physics, environmental and edge reports each loaded with one request and printed to A4 PDF in memory. Two new HTML tests cover all-gap and extreme-scale windows. They require a selected range, one explanation and no blank axis.
+- Two simultaneous sessions used identical filenames and equal input lengths. Independently parsing both 1,288,039-byte annotated downloads confirmed 8,000 records each, one difference at logical record 1,235 and no foreign marker. Changing notes retired HTML. Reanalysis, rule changes and file replacement invalidated both downloads. Removing the upload also cleared the prepared CSV. Formula warnings, HTML escaping, malformed input and unchanged raw fields were exercised.
+- A separate synthetic 95,000-row run exposed the loading indicator and completed in the browser. The eight views were checked in light and dark mode, including keyboard navigation, issue filters, time axes, histogram, box plot, recommendation details and download preparation. The 102 layout checks found no overflow of the tested containers or controls. The 35 axe scans reported no violations. Incomplete contrast and ARIA checks need manual review. No external browser request or page error was detected in the recorded workflows. This is engineering verification, without external-user acceptance or formal accessibility certification.
+
+### Performance and maintainability
+
+`.\.venv\Scripts\python.exe -B -m scripts.benchmark --case reference` used the [M7 protocol](M7_BENCHMARK.md) on 10,000 × 20 observations. Five measured runs per case followed one warm-up. Analysis through default notes excludes rendering, upload and export. Both cases met the five-second target here.
+
+| Data | Minimum (s) | Median (s) | Maximum (s) | Process peak (MiB) |
+|---|---:|---:|---:|---:|
+| Clean | 0.4507 | 0.4704 | 0.5141 | 83.46 |
+| Mixed | 0.6012 | 0.7499 | 0.9839 | 86.95 |
+
+These timings and process peaks depend on the machine and workload. They do not predict maximum-size latency or memory. The Python suite still includes file, record, column and export limits.
+
+The domain stays independent of Streamlit. Static review of 33 Python application and script modules found an unused chart import and a deeply nested report renderer. Splitting target selection and window presentation within the same module reduced the largest local branch indicator in that path from 18 to 10 and nesting indicator from 44 to 10. The audit counted one plus conditional, loop, handler, comprehension and extra Boolean branches for the first indicator. The second summed one plus nesting depth per decision and one per Boolean group. These AST heuristics approximate control flow and nesting. Standardized cyclomatic and cognitive complexity tools were unavailable. The larger profiler and SVG renderer retain tested domain-specific branches. No framework, persistent service or dependency was added.
+
 ## M8.1 reference workflow
 
 On 18 December 2026, [Windows job 155389186523](https://github.com/Eng-Khairalah/scientific-data-quality-checker/actions/runs/50368571821/job/155389186523) at `afa3e9d77340` passed all **499 tests** in 31.79 seconds, zero skips. The 40 package pins matched and pip found no broken requirements. The eight added tests cover mixed columns, reference settings and startup. Use [the documented commands](../README.md#verify-the-application) to reproduce this run.

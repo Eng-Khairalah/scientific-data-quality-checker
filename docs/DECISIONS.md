@@ -1,5 +1,19 @@
 # SDQC technical decisions
 
+## Post-delivery decisions · 19 December 2026
+
+### D36 · Reuse a compatible Windows environment
+
+[START_SDQC.cmd](../START_SDQC.cmd) checks an existing project environment before discovery. A missing launcher registration does not prove that the interpreter is absent. In a new folder, prefer an explicit trusted interpreter when supplied, otherwise probe installed candidates for 64-bit Python 3.11 before creation. Preserve an incomplete environment for the owner. Limit installation to a project virtual environment and check all pins in the [Windows lock](../requirements-win-py311.lock). Keep interpreter installation, machine settings and service registration outside the launcher.
+
+### D37 · Open only the new local server
+
+The [launcher](../scripts/start_local.py) prefers 8501 and checks adjacent loopback ports in order. A successful HTTP response alone could come from a different process after a port race. On Windows, verify the listening PID against the spawned process or its direct child (the virtual environment redirector) before opening the numeric loopback address. Fail closed if the owner cannot be confirmed. Preserve existing servers and tell the user which address to open. Starting a new server and reopening an existing address are separate actions.
+
+### D38 · State the scope at the point of use
+
+Reuse the mixed-column disclosure in Issues and Reports as well as Settings and Overview. In static reports, distinguish a selected interval from a rendered trend. If the trend cannot be drawn, retain the range and counts, explain the limitation once and omit the empty axis. These are presentation changes. The inference threshold, classification, scientific methods, engine identifiers and annotation contract stay unchanged.
+
 ## M8.1 delivery decisions · 18 December 2026
 
 ### D34 · Distinguish an unexamined column from a numeric reading

@@ -1,5 +1,16 @@
 # SDQC requirements and verification matrix
 
+## Post-delivery review · 19 December 2026
+
+The [new evidence](TEST_REPORT.md#post-delivery-verification) supplements the dated matrices below. All 39 requirement identifiers and T01–T16 retain their approved definitions.
+
+| Scope | Additional coverage |
+|---|---|
+| NFR-05–09, FR-21, T16 | [Windows entry point](../START_SDQC.cmd), [environment tests](../tests/test_bootstrap.py), [listener ownership and fallback](../tests/test_start_local.py), [setup and recovery](../README.md#python-discovery-and-troubleshooting). |
+| FR-04–07, FR-09, FR-11, FR-14, FR-19, BR-01–03, T03–06, T12–13 | [Scope visibility](../tests/test_reference_ui.py) follows the approved measurements through Issues and Reports. The [reference contract](../tests/test_reference_scope.py) preserves Error and the original statistics. |
+| FR-15, FR-20, NFR-01–02, NFR-10–11, T09, T12, T14, T16 | [Unavailable trend windows](../tests/test_reporting_html.py), [browser version and offline print checks](../scripts/release_browser.cjs), [independent downloads](../scripts/check_downloads.py). |
+| NFR-03–04, T15 | [Reference benchmark](../scripts/benchmark.py) rerun for both qualities. Existing limit tests remain in the full suite. |
+
 ## M8.1 review · 18 December 2026
 
 | Scope | Evidence |
